@@ -11,10 +11,19 @@ details{padding:6px 0;border-top:1px solid #243851;margin-top:6px}summary{font-s
 #rows{max-height:210px;overflow:auto}#rows button{display:block;width:100%;text-align:left;font:12px monospace;padding:7px}
 #labels button:before{background:var(--col);box-shadow:0 0 6px var(--col)}
 @media(max-width:760px),(max-height:620px){aside{width:calc(100% - 20px);top:auto;max-height:36vh;line-height:1.4;font-size:12px}#data{font-size:11px}details{margin-top:2px;padding:4px}#pick{font-size:13px}nav button{font-size:12px}header{font-size:14px}}
+#search{width:100%;padding:10px 9px 10px 34px;background:#091a2c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%236cfadf' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l5 5'/%3E%3C/svg%3E") 10px center no-repeat;color-scheme:dark}
+#search:focus{outline:1px solid #62e1c8}#search::placeholder{color:#a9bfd6}
+#summaryHits{color:#8bdccc;font-size:12px;padding:4px}
+#hits{max-height:min(32vh,260px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#hits button{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:6px;border:0;border-radius:5px;background:transparent}
+#hits span:last-child{font:11px monospace;white-space:nowrap}
+#hits button[aria-selected=true],#hits button:hover{background:#66f2d3;color:#061827}
+@media(max-width:760px),(max-height:620px){#search{font-size:16px}#hits{max-height:21vh}}
 </style>
 <header><b>◉ ORBIT</b>　衛星追蹤 V3<small id=clock></small></header>
 <nav><button id=home>台灣</button><button id=follow>跟隨</button><button id=plus>＋</button><button id=minus>－</button><button id=circle class=on>覆蓋圈</button><button id=lines>全部軌道</button></nav>
 <aside>
+<div id=finder><input id=search type=search role=combobox aria-label="搜尋衛星" aria-expanded=false aria-controls=hits aria-autocomplete=list placeholder="搜尋衛星名稱或 NORAD 編號" autocomplete=off spellcheck=false enterkeyhint=search><div id=results hidden><div id=summaryHits role=status></div><div id=hits role=listbox aria-label="搜尋結果"></div></div></div>
 <div class=pair><select id=group><option value=tle>AMSAT</option><option value=weather>氣象</option><option value=cubesat>CubeSat</option><option value=gps-ops>GPS</option><option value=starlink>Starlink 抽樣</option></select><select id=filter><option value="*">全部狀態</option></select></div>
 <select id=pick></select><div id=data></div><div id=report style="white-space:pre-line"></div>
 <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span id=fresh></span><button id=refresh style="font-size:12px;padding:4px 9px">立即刷新</button></div><details><summary>同步紀錄 · 台灣時間</summary><div id=feedTimes style="white-space:pre-line"></div>刷新會讀取已發布的最新資料。AMSAT 回報、TLE 與 SatNOGS 頻率每月 1 日 09:17 同步一次。軌道相差逾 7 天時，位置僅供參考，過境表會排除該衛星。排程可能延遲。⚠ 表示使用內建資料、同步逾時或讀取失敗。</details><hr><button id=observer>設定臨時觀測點</button>　<span id=count></span><div id=look></div>
@@ -250,22 +259,82 @@ $('filter').value='*';track(true);dist=compact?6.5:3.45
 load(cache[g]||sets[g],cache[g]?'線上':'內建')
 if(g==='tle')return
 let url=g==='tle'?'https://www.amsat.org/tle/current/nasabare.txt':'https://celestrak.org/NORAD/elements/gp.php?GROUP='+g+'&FORMAT=tle'
-fetch(url,{cache:'no-store'}).then(r=>r.text()).then(txt=>{if(id===version&&load(txt,'線上'))cache[g]=txt}).catch(()=>{})}
+fetch(url,{cache:'no-store'}).then(r=>r.text()).then(txt=>{if(id===version&&entries(txt,g,true).some(x=>x.id===active.rec.satnum)&&load(txt,'線上'))cache[g]=txt}).catch(()=>{})}
 $('group').onchange=switchSet
 $('file').onchange=async e=>{let file=e.target.files[0];if(file){version++;manual=true;if(!load(await file.text(),'匯入'))alert('未找到三行式 TLE');e.target.value=''}}
 
-function load(txt,src){
+function entries(txt,g,online){
 let a=txt.trim().split(/\r?\n/),list=[]
 for(let j=0;j<a.length-2;j++){let name=a[j].trim();if(!a[j+1].startsWith('1 ')||!a[j+2].startsWith('2 '))continue
-if(group==='starlink'&&src==='線上'&&Math.floor(j/3)%Math.max(1,Math.floor(a.length/360)))continue
-if(list.length>=(group==='starlink'?120:500))break
-let rec=S.twoline2satrec(a[j+1],a[j+2]);if(!rec.error&&isFinite(rec.no)&&rec.no>0&&isFinite(rec.jdsatepoch))list.push({name,rec,kind:Math.max(0,statusNames.findIndex((s,k)=>k&&catalog[name]?.includes(s)))})}
+if(g==='starlink'&&online&&Math.floor(j/3)%Math.max(1,Math.floor(a.length/360)))continue
+if(list.length>=(g==='starlink'?120:500))break
+list.push({name,id:a[j+1].slice(2,7).trim(),one:a[j+1],two:a[j+2]})}
+return list}
+function load(txt,src){
+let list=[]
+for(let {name,one,two} of entries(txt,group,src==='線上')){
+let rec=S.twoline2satrec(one,two);if(!rec.error&&isFinite(rec.no)&&rec.no>0&&isFinite(rec.jdsatepoch))list.push({name,rec,kind:Math.max(0,statusNames.findIndex((s,k)=>k&&catalog[name]?.includes(s)))})}
 if(list.length<(src==='線上'?10:1))return false
 origin=src;for(let i of items){scene.remove(i.line);i.line.geometry.dispose();i.line.material.dispose()}
 items=list;$('labels').replaceChildren();$('pick').replaceChildren()
 for(let i of items){let b=i.b=document.createElement('button');b.style.setProperty('--col',colors[i.kind]);b.textContent=i.name;b.onclick=()=>select(i.name);$('labels').append(b);$('pick').add(new Option(i.name,i.name));scene.add(i.line=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({transparent:true,depthWrite:false})))}
-refreshFilters();return true}
+refreshFilters();if(!results.hidden)searchAll();return true}
 function refreshFilters(){let prior=$('filter').value;$('filter').replaceChildren(new Option('全部 · '+items.length+' 顆','*'),...statusNames.map((s,k)=>{let n=items.filter(i=>i.kind===k).length,opt=new Option(s+' · '+n,k);opt.disabled=!n;return opt}));if(items.some(i=>String(i.kind)===prior))$('filter').value=prior;filter()}
+const query=$('search'),hits=$('hits'),results=$('results')
+const normalized=s=>s.toLowerCase().replace(/[\s_–—-]/g,'').replace(/([a-z])0+(?=\d)/g,'$1')
+const aliases={'25544':'國際太空站 國際空間站 ISS Zarya','48274':'天宮 中國空間站 Tiangong','43700':'Es’hail 2 EsHail2 QO100'}
+const groups={tle:'業餘 業餘衛星',weather:'氣象 氣象衛星',starlink:'星鏈',cubesat:'立方衛星', 'gps-ops':'全球定位'}
+let selectedRow=0
+function closeSearch(){
+ results.hidden=true;query.setAttribute('aria-expanded','false');query.removeAttribute('aria-activedescendant')
+}
+function highlight(n){
+ selectedRow=n;let children=hits.children
+ for(let k=0;k<children.length;k++)children[k].setAttribute('aria-selected',String(k===n))
+ if(children[n]){query.setAttribute('aria-activedescendant',children[n].id);children[n].scrollIntoView({block:'nearest'})}
+}
+function jump(row){
+ if(row.g!==group){$('group').value=row.g;switchSet()}
+ const sat=items.find(i=>i.rec.satnum===row.id)
+ if(!sat){searchAll();return}
+ if(!visible.includes(sat)){$('filter').value='*';filter()}
+ track(true);dist=compact?6.5:3.45;select(sat.name)
+ query.value='';closeSearch();query.blur();document.querySelector('aside').scrollTop=0
+}
+function searchAll(){
+ const q=normalized(query.value.replace(/^\s*(?:norad\s*#?|#)/i,''))
+ if(!q){closeSearch();return}
+ let found=[]
+ for(let option of $('group').options){
+  const g=option.value, label=g===group&&manual?'匯入':option.text
+  const list=g===group?items.map(i=>({name:i.name,id:i.rec.satnum})):entries(cache[g]||sets[g],g,!!cache[g])
+  for(let {name,id} of list){
+   const keys=[normalized(name),id,id.replace(/^0+/,''),...(aliases[id]||'').split(' ').map(normalized)]
+   let rank=keys.includes(q)?0:keys.some(k=>k.startsWith(q))?1:keys.some(k=>k.includes(q))?2:normalized(label+' '+groups[g]).includes(q)?3:4
+   if(rank<4)found.push({g,name,id,label,rank})
+  }
+ }
+ found.sort((a,b)=>a.rank-b.rank||Number(b.g===group)-Number(a.g===group)||a.name.localeCompare(b.name))
+ $('summaryHits').textContent=found.length?'跨分類 · '+found.length+' 筆':'查無符合的衛星，試試 ISS 或 25544'
+ hits.replaceChildren()
+ found.forEach((row,k)=>{
+  let b=document.createElement('button'),title=document.createElement('span'),meta=document.createElement('span')
+  title.textContent=row.name;meta.textContent=row.label+' · '+row.id
+  b.append(title,meta);b.id='match'+k;b.tabIndex=-1;b.setAttribute('role','option');b.onclick=()=>jump(row);hits.append(b)
+ })
+ results.hidden=false;query.setAttribute('aria-expanded','true');query.removeAttribute('aria-activedescendant');hits.scrollTop=0;highlight(0)
+}
+query.oninput=query.onfocus=searchAll
+query.onkeydown=e=>{
+ if(e.isComposing)return
+ if(e.key==='Escape'){query.value='';closeSearch();return}
+ if(results.hidden||!hits.children.length)return
+ if(e.key==='Enter'){e.preventDefault();hits.children[selectedRow].click()}
+ if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();let n=hits.children.length;highlight((selectedRow+(e.key==='ArrowUp'?-1:1)+n)%n)}
+}
+document.addEventListener('pointerdown',e=>{if(!$('finder').contains(e.target))closeSearch()})
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input,select,textarea')){e.preventDefault();query.focus();query.select()}})
+
 var manual=false
 switchSet();startFeeds()
 $('pick').onchange=e=>{tracking=true;select(e.target.value)}
