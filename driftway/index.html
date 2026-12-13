@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#16222c">
+<title>Driftway ｜ 台灣公路 3D</title>
+<link rel="stylesheet" href="./drive.css">
+</head>
+<body>
+<main id="game">
+<canvas id="world" aria-label="暮光公路 3D 駕駛遊戲"></canvas>
+<div id="shading"></div>
+<div id="loading"><strong>DRIFTWAY</strong><span>正在準備公路…</span></div>
+<header>
+<div id="brand"><svg viewBox="0 0 54 36" fill="currentColor"><path d="M0 32 13 4h8L8 32zm13 0L26 4h9L22 32z"/><path d="M27 32 40 4h11L38 32z" fill="#ff884a"/></svg><strong>DRIFTWAY</strong></div>
+<span class="divide"></span>
+<button id="route" class="surface" aria-label="選擇路線與場景" title="開啟路線圖 (B)" aria-haspopup="dialog"><i data-icon="mountain"></i><span id="place">台北 101</span><i data-icon="choose"></i></button>
+<nav class="surface" aria-label="駕駛工具">
+<button id="duo" title="切換同機雙人 (2)" aria-label="同機雙人"><i data-icon="duo"></i><span>雙人</span></button>
+<span class="divide"></span>
+<button id="cam" title="切換視角 (V)" aria-label="切換視角"><i data-icon="camera"></i></button>
+<button id="audio" title="開啟音效 (M)" aria-label="音效"><i data-icon="mute"></i></button>
+<button id="pause" title="暫停與設定 (空白鍵)" aria-label="暫停與設定"><i data-icon="pause"></i></button>
+</nav>
+</header>
+<div id="hud"></div>
+<template id="display">
+<section class="panel">
+  <div class="impact"></div>
+  <button class="position" hidden title="開啟路線圖 (B)"><strong></strong><span></span><b></b></button>
+  <div class="finish" hidden><strong></strong><small></small><div><button class="again">再開一次</button><button class="choose">更換路線</button></div></div>
+  <div class="flag"></div>
+  <div class="notice"></div>
+  <button class="jet" type="button" aria-label="噴射升空">
+    <i data-icon="jet"></i><strong>噴射</strong><kbd>F</kbd><span class="fuel"></span>
+  </button>
+  <div class="navunit">
+    <button class="compass" aria-label="開啟路線圖"><canvas width="324" height="324"></canvas></button>
+    <div class="odo"><i data-icon="road"></i><span>0.00</span><small>km</small></div>
+  </div>
+  <div class="cluster">
+    <svg viewBox="0 0 216 216" class="dial" fill="none" stroke-linecap="round">
+      <path class="outline"></path><path class="bar"></path><g class="ticks"></g>
+    </svg>
+    <div class="number">79</div><div class="unit">km/h</div>
+    <button class="cruise" title="切換自動巡航 (C)" aria-label="自動巡航"><i data-icon="gauge"></i><span>巡航</span></button>
+  </div>
+</section>
+</template>
+<div id="keys"><span><kbd>W</kbd><kbd>S</kbd>加減速</span><span><kbd>A</kbd><kbd>D</kbd>轉向</span><span><kbd>V</kbd>視角</span><span><kbd>R</kbd>回正</span></div>
+<div id="touch"><div><button data-code="ArrowLeft" aria-label="左轉"><i data-icon="left"></i></button><button data-code="ArrowRight" aria-label="右轉"><i data-icon="right"></i></button></div><div><button data-code="ArrowDown" aria-label="煞車"><i data-icon="brake"></i></button><button data-code="ArrowUp" class="gas" aria-label="油門"><i data-icon="gas"></i></button></div></div>
+<div id="copyright" hidden><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · 內政部 DTM</div>
+<div id="toast" role="status"></div>
+</main>
+<dialog id="sheet" aria-labelledby="title">
+  <div class="top"><h1 id="title">行程暫停</h1><button id="close" aria-label="關閉"><i data-icon="close"></i></button></div>
+  <div id="routes"></div>
+  <div id="settings">
+    <div class="stats"><div>行駛里程<strong id="km"></strong></div><div>碰撞次數<strong id="hits"></strong></div></div>
+    <div class="line"><span id="seat">座車</span><div class="options" id="garage"><button data-kind="tesla">Tesla</button><button data-kind="gt">GT</button><button data-kind="jeep">吉普車</button><button data-kind="truck">大卡車</button></div></div>
+    <div class="line" id="seat2" hidden>P2<div class="options" id="garage2"></div></div>
+    <div class="line">車流量<div class="options" id="traffic"><button data-count="0">無</button><button data-count="6">少</button><button data-count="12">中</button><button data-count="20">多</button></div></div>
+    <div class="line">駕駛視角<div class="options" id="angles"><button>追車</button><button>車頭</button><button>座艙</button><button>遠景</button></div></div>
+    <button id="rail"><i data-icon="train"></i>夕暮海岸・平交道練習<kbd>T</kbd></button>
+    <p id="guide"></p>
+    <div class="render"><i data-icon="chip"></i><span id="renderer"></span><button id="full">全螢幕</button></div>
+    <div class="actions"><button id="restore">回到車道</button><button id="resume">繼續行駛</button></div>
+  </div>
+</dialog>
+<script type="module" src="./drive.js"></script>
+</body>
+</html>
