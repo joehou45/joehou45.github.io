@@ -17,7 +17,7 @@ details{padding:6px 0;border-top:1px solid #243851;margin-top:6px}summary{font-s
 <aside>
 <div class=pair><select id=group><option value=tle>AMSAT</option><option value=weather>氣象</option><option value=cubesat>CubeSat</option><option value=gps-ops>GPS</option><option value=starlink>Starlink 抽樣</option></select><select id=filter><option value="*">全部狀態</option></select></div>
 <select id=pick></select><div id=data></div><div id=report style="white-space:pre-line"></div>
-<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span id=fresh></span><button id=refresh style="font-size:12px;padding:4px 9px">立即刷新</button></div><details><summary>同步紀錄 · 台灣時間</summary><div id=feedTimes style="white-space:pre-line"></div>刷新會讀取已發布的最新資料。回報排程每 10 分鐘，TLE 約每小時，頻率約每天。排程可能延遲。⚠ 表示使用內建資料、同步逾時或讀取失敗。</details><hr><b>八德地面站</b>　<span id=count></span><div id=look></div>
+<div style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span id=fresh></span><button id=refresh style="font-size:12px;padding:4px 9px">立即刷新</button></div><details><summary>同步紀錄 · 台灣時間</summary><div id=feedTimes style="white-space:pre-line"></div>刷新會讀取已發布的最新資料。AMSAT 回報、TLE 與 SatNOGS 頻率每月 1 日 09:17 同步一次。軌道相差逾 7 天時，位置僅供參考，過境表會排除該衛星。排程可能延遲。⚠ 表示使用內建資料、同步逾時或讀取失敗。</details><hr><b>八德地面站</b>　<span id=count></span><div id=look></div>
 <details id=tuner open><summary>無線電 · 都卜勒修正</summary><select id=band></select><div class=pair><input id=mhz type=number min=0 step=any placeholder="下行 MHz"><span id=up></span></div><b id=rx></b></details>
 <details id=schedule><summary>24 小時過境表 · 台灣時間</summary><label><input type=checkbox id=only>只看選取衛星</label> <button id=redo>重算</button><div id=progress></div>升起 – 降下 · 最高仰角<div id=rows></div></details>
 <details><summary id=source>軌道資料</summary><div id=info>粉紅點為八德約 24.93°N、121.30°E，海拔 0 m。綠圈為幾何地平線，未計地形。過境取樣 30 秒，短暫掠過可能遺漏，跨日以台灣時間計算。預報排除曆元相差逾 7 天的軌道。頻率來自 SatNOGS，頻段採低端，未確認目前開機。<br><a href="https://db.satnogs.org/" target="_blank">SatNOGS DB</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> <a href="https://celestrak.org/NORAD/elements/" target="_blank">CelesTrak</a><br>位置由 SGP4 推算。線條為當下慣性軌道，橙色為選取衛星。顯示 AMSAT 各模式中最新一筆有效回報，時間為 UTC。無配對可能是名稱不同。<br><a href="https://status.amsat.org/" target=_blank>AMSAT 回報</a> <a href="https://www.amsat.org/tle/current/nasabare.txt" target=_blank>下載 TLE</a> <label>匯入 TLE<input type=file hidden id=file></label><br>拖曳旋轉 · 滾輪或雙指縮放<br>Three.js · satellite.js · Earth texture via threejs.org</div></details></aside>
@@ -164,9 +164,9 @@ if(ring.visible){let n=i.pos.clone().normalize(),u=new V(-n.z,0,n.x).normalize()
 let pts=Array.from({length:181},(_,k)=>n.clone().multiplyScalar(cs).addScaledVector(u,sn*Math.cos(2*k*Math.PI/181)).addScaledVector(v,sn*Math.sin(2*k*Math.PI/181)).multiplyScalar(1.001))
 ring.geometry.setFromPoints(pts);ring.geometry.computeBoundingSphere()}
 let x=forecast.find(x=>x.i===i&&x.end>t)
-$('count').textContent=old(i,t)?'軌道過期 · 不列入預報':t<startTime||t>startTime+86400000?'請重算預報':x?(t<x.begin?'距升起 '+duration(x.begin-t):'本段剩餘 '+duration(x.end-t))+' · 最高 '+x.peak.toFixed(1)+'°':$('progress').textContent.includes('計算')?'預報計算中':'預報區間內無後續過境'
+$('count').textContent=old(i,t)?'軌道逾 7 天 · 可匯入新 TLE':t<startTime||t>startTime+86400000?'請重算預報':x?(t<x.begin?'距升起 '+duration(x.begin-t):'本段剩餘 '+duration(x.end-t))+' · 最高 '+x.peak.toFixed(1)+'°':$('progress').textContent.includes('計算')?'預報計算中':'預報區間內無後續過境'
 }
-const feeds={},limits={reports:40,tle:180,radio:2160},titles={reports:'AMSAT 回報',tle:'AMSAT TLE',radio:'SatNOGS'},base='https://raw.githubusercontent.com/joehou45/joehou45.github.io/orbit-data/'
+const feeds={},limits={reports:46080,tle:46080,radio:46080},titles={reports:'AMSAT 回報',tle:'AMSAT TLE',radio:'SatNOGS'},base='https://raw.githubusercontent.com/joehou45/joehou45.github.io/orbit-data/'
 let failures=[],busy=false
 function reportFor(i){
  let x=feeds.reports?.data[i.name]
@@ -183,7 +183,7 @@ function syncLabel(){
   lines.push(titles[k]+'　'+(at?local(at).slice(0,11):'內建')+(late?' ⚠':''))
  }
  $('feedTimes').textContent='最近成功同步 · 台灣時間\n'+lines.join('\n')+(failures.length?'\n讀取失敗，保留原資料 · '+failures.map(k=>titles[k]).join('、'):'')
- $('fresh').textContent=busy?'同步中…':(warn||failures.length?'⚠ ':'')+'回報同步 '+(feeds.reports?local(feeds.reports.at).slice(0,11):'內建資料')
+ $('fresh').textContent=busy?'同步中…':(warn||failures.length?'⚠ ':'')+'月更 · '+(feeds.reports?local(feeds.reports.at).slice(0,11):'內建資料')
  $('fresh').style.color=warn||failures.length?'#ffd573':'#72f4cf'
  if(active)reportFor(active)
 }
@@ -226,7 +226,7 @@ function startFeeds(){
  for(let k in limits)try{let obj=JSON.parse(localStorage.getItem('orbit3:'+k));if(obj?.data&&obj.at)saved[k]=obj}catch{}
  if(Object.keys(saved).length)applyFeeds(saved)
  $('refresh').onclick=()=>syncFeeds(true)
- syncFeeds(true);setInterval(syncFeeds,300000);setInterval(syncLabel,60000)
+ syncFeeds(true);setInterval(syncLabel,60000)
 }
 
 let cache={},version=0
@@ -253,7 +253,7 @@ for(let i of items){let b=i.b=document.createElement('button');b.style.setProper
 refreshFilters();return true}
 function refreshFilters(){let prior=$('filter').value;$('filter').replaceChildren(new Option('全部 · '+items.length+' 顆','*'),...statusNames.map((s,k)=>{let n=items.filter(i=>i.kind===k).length,opt=new Option(s+' · '+n,k);opt.disabled=!n;return opt}));if(items.some(i=>String(i.kind)===prior))$('filter').value=prior;filter()}
 var manual=false
-switchSet();startFeeds();setInterval(()=>{if(!manual&&group!=='tle')switchSet()},3600000)
+switchSet();startFeeds()
 $('pick').onchange=e=>{tracking=true;select(e.target.value)}
 function track(v){tracking=v;$('follow').classList.toggle('on',v)}
 $('follow').onclick=()=>track(!tracking)
