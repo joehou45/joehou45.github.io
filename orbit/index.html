@@ -19,8 +19,11 @@ details{padding:6px 0;border-top:1px solid #243851;margin-top:6px}summary{font-s
 #hits span:last-child{font:11px monospace;white-space:nowrap}
 #hits button[aria-selected=true],#hits button:hover{background:#66f2d3;color:#061827}
 @media(max-width:760px),(max-height:620px){#search{font-size:16px}#hits{max-height:21vh}}
+#clock{color:#b3cde4}header small{margin-top:3px;letter-spacing:.4px}
+@media(min-width:761px) and (min-height:621px){header{top:12px}}
+@media(max-width:375px){header small{font-size:10px}}
 </style>
-<header><b>◉ ORBIT</b>　衛星追蹤 V3<small id=clock></small></header>
+<header><b>◉ ORBIT</b>　衛星追蹤 V3<small id=twClock></small><small id=clock></small></header>
 <nav><button id=home>台灣</button><button id=follow>跟隨</button><button id=plus>＋</button><button id=minus>－</button><button id=circle class=on>覆蓋圈</button><button id=lines>全部軌道</button></nav>
 <aside>
 <div id=finder><input id=search type=search role=combobox aria-label="搜尋衛星" aria-expanded=false aria-controls=hits aria-autocomplete=list placeholder="搜尋衛星名稱或 NORAD 編號" autocomplete=off spellcheck=false enterkeyhint=search><div id=results hidden><div id=summaryHits role=status></div><div id=hits role=listbox aria-label="搜尋結果"></div></div></div>
@@ -29,7 +32,7 @@ details{padding:6px 0;border-top:1px solid #243851;margin-top:6px}summary{font-s
 <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span id=fresh></span><button id=refresh style="font-size:12px;padding:4px 9px">立即刷新</button></div><details><summary>同步紀錄 · 台灣時間</summary><div id=feedTimes style="white-space:pre-line"></div>刷新會讀取已發布的最新資料。AMSAT 回報、TLE 與 SatNOGS 頻率每月 1 日 09:17 同步一次。軌道相差逾 7 天時，位置僅供參考，過境表會排除該衛星。排程可能延遲。⚠ 表示使用內建資料、同步逾時或讀取失敗。</details><hr><button id=observer>設定臨時觀測點</button>　<span id=count></span><div id=look></div>
 <details id=tuner open><summary>無線電 · 都卜勒修正</summary><select id=band></select><div class=pair><input id=mhz type=number min=0 step=any placeholder="下行 MHz"><span id=up></span></div><b id=rx></b></details>
 <details id=schedule><summary>24 小時過境表 · 台灣時間</summary><label><input type=checkbox id=only>只看選取衛星</label> <button id=redo>重算</button><div id=progress></div>升起 – 降下 · 最高仰角<div id=rows></div></details>
-<details><summary id=source>軌道資料</summary><div id=info>綠圈為幾何地平線，未計地形。過境取樣 30 秒，短暫掠過可能遺漏，跨日以台灣時間計算。預報排除曆元相差逾 7 天的軌道。頻率來自 SatNOGS，頻段採低端，未確認目前開機。<br><a href="https://db.satnogs.org/" target="_blank">SatNOGS DB</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> <a href="https://celestrak.org/NORAD/elements/" target="_blank">CelesTrak</a><br>位置由 SGP4 推算。線條為當下慣性軌道，橙色為選取衛星。顯示 AMSAT 各模式中最新一筆有效回報，時間為 UTC。無配對可能是名稱不同。<br><a href="https://status.amsat.org/" target=_blank>AMSAT 回報</a> <a href="https://www.amsat.org/tle/current/nasabare.txt" target=_blank>下載 TLE</a> <label>匯入 TLE<input type=file hidden id=file></label><br>拖曳旋轉 · 滾輪或雙指縮放<br>Three.js · satellite.js · Earth texture via threejs.org</div></details></aside>
+<details><summary id=source>軌道資料</summary><div id=info>綠圈為幾何地平線，未計地形。過境每 30 秒取樣，最高仰角在峰值前後各 30 秒內細算，短暫掠過可能遺漏，跨日以台灣時間計算。預報排除曆元相差逾 7 天的軌道。頻率來自 SatNOGS，頻段採低端，未確認目前開機。<br><a href="https://db.satnogs.org/" target="_blank">SatNOGS DB</a> <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank">CC BY-SA 4.0</a> <a href="https://celestrak.org/NORAD/elements/" target="_blank">CelesTrak</a><br>位置由 SGP4 推算。線條為當下慣性軌道，橙色為選取衛星。顯示 AMSAT 各模式中最新一筆有效回報，時間為 UTC。無配對可能是名稱不同。<br><a href="https://status.amsat.org/" target=_blank>AMSAT 回報</a> <a href="https://www.amsat.org/tle/current/nasabare.txt" target=_blank>下載 TLE</a> <label>匯入 TLE<input type=file hidden id=file></label><br>拖曳旋轉 · 滾輪或雙指縮放<br>Three.js · satellite.js · Earth texture via threejs.org</div></details></aside>
 <footer><button id=now class=on>即時</button> <button id=pause>暫停</button> <button id=fast>60×</button> <button id=faster>600×</button> <button id=reset>全景</button></footer><div id=labels></div>
 <script>/* The MIT License
 
@@ -132,12 +135,28 @@ function el(i,t){return (angles(i,t)?.elevation??-2)/deg}
 function local(t){return new Date(t+28800000).toISOString().slice(5,19).replace('T',' ')}
 function duration(ms){return [3600,60,1].map((n,j)=>String(Math.floor(ms/1000/n)%(j?60:100)).padStart(2,'0')).join(':')}
 function crossing(i,a,b,up){while(b-a>500){let mid=(a+b)/2;if((el(i,mid)>=0)===up)b=mid;else a=mid}return b}
+// Refine only the interval around the best coarse sample, within this pass.
+function top_(i,a,b){
+ let best=Math.max(el(i,a),el(i,b))
+ while(b-a>5){
+  let step=Math.floor((b-a)/3),left=a+step,right=b-step
+  let l=el(i,left),r=el(i,right)
+  best=Math.max(best,l,r)
+  if(l<r)a=left
+  else b=right
+ }
+ return Math.max(best,el(i,(a+b)/2))
+}
 function predict(i,t){
-let end=t+86400000,begin=null,peak=-90
+let end=t+86400000,begin=null,peak=-90,peakAt=t
 for(let x=t;x<=end;x+=30000){
 let e=el(i,x)
-if(e>=0){if(begin===null)begin=x===t?t:crossing(i,x-30000,x,true);peak=Math.max(peak,e)}
-if(begin!==null&&(e<0||x===end)){forecast.push({i,begin,end:e<0?crossing(i,x-30000,x,false):end,peak});begin=null;peak=-90}
+if(e>=0){if(begin===null)begin=x===t?t:crossing(i,x-30000,x,true);if(e>peak){peak=e;peakAt=x}}
+if(begin!==null&&(e<0||x===end)){
+ let finish=e<0?crossing(i,x-30000,x,false):end
+ peak=Math.max(peak,top_(i,Math.max(begin,peakAt-30000),Math.min(finish,peakAt+30000)))
+ forecast.push({i,begin,end:finish,peak})
+ begin=null;peak=-90}
 }}
 function plan(){
 $('schedule').hidden=!site
@@ -153,7 +172,7 @@ function showRows(){if(!site)return;
 let list=forecast.filter(x=>!$('only').checked||x.i===active)
 $('progress').textContent=local(startTime).slice(0,11)+' 起 · '+list.length+' 次'
 let box=$('rows');box.replaceChildren()
-for(let x of list){let btn=document.createElement('button');btn.textContent=x.i.name+'  '+(x.begin===startTime?'已升起':local(x.begin).slice(3))+' – '+(x.end===startTime+86400000?'跨區間':local(x.end).slice(3))+'  '+Math.round(x.peak)+'°';btn.title=local(x.begin)+' ~ '+local(x.end);btn.onclick=()=>{track(true);select(x.i.name);if(compact)$('schedule').open=false};box.append(btn)}
+for(let x of list){let btn=document.createElement('button');btn.textContent=x.i.name+'  '+(x.begin===startTime?'已升起':local(x.begin).slice(3))+' – '+(x.end===startTime+86400000?'跨區間':local(x.end).slice(3))+'  '+x.peak.toFixed(2)+'°';btn.title=local(x.begin)+' ~ '+local(x.end);btn.onclick=()=>{track(true);select(x.i.name);if(compact)$('schedule').open=false};box.append(btn)}
 }
 $('only').onchange=showRows;$('redo').onclick=plan
 function filter(){
@@ -167,7 +186,11 @@ function settings(i){
 $('report').style.color=colors[i.kind]
 reportFor(i)
 let bands=radio[+i.rec.satnum]||[]
-$('band').replaceChildren(...bands.map((a,j)=>new Option(a[0],j)),new Option('自訂下行 MHz','custom'))
+$('band').replaceChildren(...bands.map((a,j)=>new Option(a[0]+' · '+a[1]/1e6+' MHz',j)),new Option('自訂下行 MHz','custom'))
+if(+i.rec.satnum===57166){
+ const lrpt=bands.findIndex(([mode,hz])=>/^LRPT/i.test(mode)&&hz===137900000&&!/recording/i.test(mode))
+ if(lrpt>=0)$('band').value=String(lrpt)
+}
 changeBand();if($('only').checked)showRows()
 }
 function changeBand(){
@@ -187,7 +210,7 @@ $('look').style.color=e>=0?'#68ffcc':'#d0dbee'
 let f=+$('mhz').value*1e6,shift=h&&l?-f*(h.rangeSat-l.rangeSat)/299792.458:NaN
 $('rx').textContent=f>0&&Number.isFinite(shift)?'RX '+((f+shift)/1e6).toFixed(6)+' MHz　'+(shift>0?'+':'')+Math.round(shift)+' Hz':'請輸入下行頻率'
 let x=forecast.find(x=>x.i===i&&x.end>t)
-$('count').textContent=old(i,t)?'軌道逾 7 天 · 可匯入新 TLE':t<startTime||t>startTime+86400000?'請重算預報':x?(t<x.begin?'距升起 '+duration(x.begin-t):'本段剩餘 '+duration(x.end-t))+' · 最高 '+x.peak.toFixed(1)+'°':$('progress').textContent.includes('計算')?'預報計算中':'預報區間內無後續過境'
+$('count').textContent=old(i,t)?'軌道逾 7 天 · 可匯入新 TLE':t<startTime||t>startTime+86400000?'請重算預報':x?(t<x.begin?'距升起 '+duration(x.begin-t):'本段剩餘 '+duration(x.end-t))+' · 最高 '+x.peak.toFixed(2)+'°':$('progress').textContent.includes('計算')?'預報計算中':'預報區間內無後續過境'
 }
 const feeds={},limits={reports:46080,tle:46080,radio:46080},titles={reports:'AMSAT 回報',tle:'AMSAT TLE',radio:'SatNOGS'},base='https://raw.githubusercontent.com/joehou45/joehou45.github.io/orbit-data/'
 let failures=[],busy=false
@@ -357,7 +380,8 @@ requestAnimationFrame(frame);if(t-last<32)return
 time=speed===1?Date.now():time+(t-last)*speed;last=t
 let date=new Date(time),theta=S.gstime(date),refresh=Math.abs(time-stamp)>60000
 if(refresh)stamp=time
-$('clock').textContent=date.toISOString().slice(0,19).replace('T',' ')+' UTC'+(speed===1?'':' · 模擬')
+$('twClock').textContent='台灣 '+new Date(time+28800000).toISOString().slice(0,19).replace('T',' ')+(speed===1?'':' · 模擬')
+$('clock').textContent='UTC  '+date.toISOString().slice(0,19).replace('T',' ')
 for(let i of visible){
 let p=S.propagate(i.rec,date).position;i.pos=p&&vec(p).applyAxisAngle(new V(0,1,0),-theta)
 let focus=i===active;i.line.visible=!!p&&(focus||all)
