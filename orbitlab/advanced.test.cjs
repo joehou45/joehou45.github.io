@@ -23,3 +23,11 @@ run('run4(m,{...p4,days:3})').then(({packs,rows})=>{
  assert(rows.length>4000);for(let b of packs)assert(b.min>=0&&b.wh<=b.cap&&Number.isFinite(b.skin)&&b.cap<32.56)
  console.log('V4 90 days OK',packs.map(b=>b.min))
 })
+script(5)
+run(`
+const p5=labCfg(5,m),plan=schedule5(m,p5,t,t+DAY)
+assert(plan.slots.length>0);assert(plan.slots.every((x,i)=>!i||x.start>=plan.slots[i-1].end))
+assert.equal(schedule5(m,{...p5,terrain:90},t,t+DAY).slots.length,0)
+let pass=plan.visits.find(v=>v.track.length>10);assert(pass.track[0].dop>pass.track.at(-1).dop)
+console.log('V5 handover and masking OK',plan.slots.length)
+`)
