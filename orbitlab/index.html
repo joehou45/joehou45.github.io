@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OrbitLab V2 · 軌道任務分析</title>
-<link rel="stylesheet" href="style.css?v=2"></head>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OrbitLab V3 · 軌道任務分析</title>
+<link rel="stylesheet" href="style.css?v=3"></head>
 <body>
 <header>
  <div class="brand"><svg viewBox="0 0 44 44" width="39" height="39" fill="none" stroke="currentColor"><circle cx="22" cy="22" r="13" stroke-width="3.2"/><ellipse cx="22" cy="22" rx="22" ry="7.3" stroke-width="2.1" transform="rotate(-36 22 22)" stroke="#0b111b" style="stroke-width:5"/><ellipse cx="22" cy="22" rx="22" ry="7.3" stroke-width="2.1" transform="rotate(-36 22 22)"/><circle cx="35.5" cy="9" r="3.1" fill="currentColor"/></svg>OrbitLab</div>
@@ -19,7 +19,7 @@
  </aside>
  <section id="stage">
   <canvas id="stars"></canvas><canvas id="planet"></canvas><canvas id="scene"></canvas>
-  <div class="topTools"><button class="tool" data-act="sidebar" title="切換物件清單"><i data-i="panel-left"></i></button><div class="group" id="views"><button data-act="3d" class="on"><i data-i="globe"></i>3D 地球</button><button data-act="2d"><i data-i="map"></i>2D 地圖</button></div></div>
+  <div class="topTools"><button class="tool" data-act="sidebar" title="切換物件清單"><i data-i="panel-left"></i></button><div class="group" id="views"><button data-act="3d" class="on"><i data-i="globe"></i>3D 地球</button><button data-act="2d"><i data-i="map"></i>2D 地圖</button></div><button data-act="lab" class="tool labOpen">任務工程</button></div>
   <div id="inspect" class="glass"></div>
   <button id="restore" class="tool" data-act="restore" title="物件資訊"><i data-i="info"></i></button>
   <div id="axis"><svg width="74" height="70" viewBox="0 0 74 70"><g fill="none" stroke-width="1.8" stroke-linecap="round"><path stroke="#70adff" d="M30 40V15"/><path stroke="#ef7b87" d="M30 40l24 12"/><path stroke="#58dbac" d="M30 40L12 51"/></g><circle cx="30" cy="40" r="3" fill="white"/><text x="26" y="11" fill="#70adff">Z</text><text x="56" y="59" fill="#ef7b87">X</text><text x="2" y="60" fill="#58dbac">Y</text></svg></div>
@@ -36,4 +36,4 @@
  <div id="timeline"><div id="ticks"></div><div id="windows"></div><div id="progress"></div><input id="scrub" aria-label="模擬時間軸" type="range" min="0" max="100000" step="1"></div>
 </footer>
 <dialog id="modal"></dialog><input type="file" hidden id="upload" accept=".json,.txt,.tle"><div role="status" id="toast"></div>
-<script src="satellite.min.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="render.js"></script><script src="catalog.js"></script><script src="power.js"></script><script src="app.js?v=2"></script></body></html>
+<script src="satellite.min.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="render.js"></script><script src="catalog.js"></script><script src="power.js"></script><script src="app.js?v=2"></script><script src="v3.js"></script></body></html>

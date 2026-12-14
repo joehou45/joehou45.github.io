@@ -45,3 +45,20 @@ dialog{padding:0;width:min(520px,95vw);max-width:96vw;max-height:88dvh;border:1p
 @media(max-width:735px){#inspect .quickPower,#inspect .tleMeta{display:none}nav button{font-size:clamp(11px,3.35vw,14px);padding:0 1px}nav{gap:1px}#project span{max-width:29vw}.epsLegend{gap:7px;font-size:12px}.epsLegend span:before{width:10px;margin-right:3px}#epsChart{overflow-x:auto}.epsPlot{min-width:490px}.feedrow{font-size:.8rem;grid-template-columns:1fr auto}.feedrow>div:nth-child(2){grid-row:2}.feedrow button{grid-column:2;grid-row:1/3}}
 @media(min-width:736px) and (max-height:820px){#inspect .spark{height:28px;margin:0 0 6px}#inspect .metrics{margin:8px 0;padding:6px 0}#inspect .kv{line-height:1.85}#inspect .infoHead{margin:8px 0 2px}#inspect{padding:12px 15px}#inspect .quickPower{margin-top:6px}}
 
+
+.topTools .labOpen{width:auto;padding:0 13px;color:#63efd3;font-weight:600;white-space:nowrap}
+dialog.engineering{width:min(1140px,96vw)}
+.labNav,.labBar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.labNav button,.labBar button{background:#1d2b40;color:#cedbea;border:1px solid #334863;padding:9px 13px;border-radius:8px}
+.labNav button.chosen,.labBar button:hover{background:#12413f;color:#71f4da;border-color:#297c72}
+.labGrid{display:grid;grid-template-columns:minmax(270px,31%) minmax(0,1fr);gap:24px;align-items:start}
+.labGrid form{background:#131f2f;border-radius:12px;padding:15px;min-width:0}
+.labGrid .fields{gap:12px}.labGrid label{min-width:0;display:grid;gap:6px;color:#aabbd1;font-size:13px}
+.labGrid :is(input,select){width:100%;min-width:0;font-size:14px}
+.labGrid form button{margin-top:16px;width:100%;justify-content:center}
+#labResult{min-width:0;font-size:14px;line-height:1.6}
+#labResult p{color:#adbed4}#labResult canvas{display:block;width:100%;margin:10px 0;background:radial-gradient(ellipse at center,#102640,#040c18);border:1px solid #263952;border-radius:12px}
+#labResult .stat b{font-size:17px}
+#labResult a{color:#5be4ce}
+@media(max-width:740px){.labGrid{grid-template-columns:minmax(0,1fr);gap:12px}.labNav button{padding:7px;font-size:12px}.labGrid form{padding:10px}.labGrid .fields{grid-template-columns:1fr 1fr}.topTools .labOpen{padding:0 7px;font-size:12px}}
+
