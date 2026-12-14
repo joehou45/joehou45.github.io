@@ -62,3 +62,12 @@ dialog.engineering{width:min(1140px,96vw)}
 #labResult a{color:#5be4ce}
 @media(max-width:740px){.labGrid{grid-template-columns:minmax(0,1fr);gap:12px}.labNav button{padding:7px;font-size:12px}.labGrid form{padding:10px}.labGrid .fields{grid-template-columns:1fr 1fr}.topTools .labOpen{padding:0 7px;font-size:12px}}
 
+#labResult canvas{position:static;height:auto;touch-action:pan-y}
+#labResult input[type=range]{accent-color:#42ebcc}
+#labResult input[type=file]{padding:6px;background:#0b1321;border-radius:6px}
+#labResult button:disabled{opacity:.45;cursor:not-allowed}
+#labResult .labBar b{font:13px monospace;color:#96b3cd}
+.labGrid form .primary{border-radius:7px}
+@media(max-width:740px){.labGrid form{max-height:34dvh;overflow:auto}.labGrid form .primary{position:sticky;bottom:0}.engineering .dialogHead{font-size:.92rem}.engineering .content{padding:11px}}
+@media(max-width:400px){.topTools .group button{font-size:12px;padding:0 5px}.topTools .labOpen{padding:0 4px}}
+

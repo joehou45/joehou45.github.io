@@ -1,4 +1,4 @@
-# OrbitLab V2 軌道任務分析
+# OrbitLab V8 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -48,4 +48,20 @@ V4 沿用所選衛星 V2 電池、效率、限流功率及基礎耗電，負載�
 V7 獨立預覽以原軌道的狀態向量為起點，使用固定近似慣性軸，內部單位 km、s。可比較單段 OEM 資料。KVN 支援 UTC 地球軌道子集，省略協方差，OMM 採 5 位數 NORAD。壽命估算用圓軌道平均阻力逐公里積分，未考慮太陽活動、翻滾或軌道機動。RKF78 容差為每步局部控制量。
 
 公開驗證資料來自 [LuPNT GMAT](https://github.com/Stanford-NavLab/LuPNT/tree/main/cpp/test/gmat) 與 [LuPNT Orekit](https://github.com/Stanford-NavLab/LuPNT/tree/main/cpp/test/orekit) 的第一筆地球算例及 [STK EphemerisTimePosVel](https://help.agi.com/stk/Content/stk/example_ephemeris2.htm) 首兩筆。以各自起始位置速度與參考 GM 計算，J2 使用固定慣性 Z 軸。STK 文件只說明星曆格式，無法推定其真實力模型。這些數字只代表單一終點差，並非全域誤差上限。
+
+
+## V8 星座與 Python
+
+V8 是獨立的大規模圓軌道 Walker 試算器。以地面站每分鐘的可服務率為目標，在三種高度與最多四種星數間搜尋。分配採地面站清單順序，每站挑仰角最高且尚未被占用的星。星間連線只比較首幀同面與鄰面最近編號，不估計吞吐或路由。Web Worker 平行跑候選，無法啟動時退回主執行緒。支援 WebGPU 時另用 GPU 計算首幀並與 CPU 比對。報告及 CSV 由瀏覽器產生。
+
+複製完整 orbitlab 目錄，使用 Python 3.8+ 與 Node.js 18+。在該目錄執行下列程式。可選參數 mission 接受本程式匯出的可信任 JSON 物件，省略時使用固定時間的示範任務。選單參數從 0 開始。
+
+```python
+from orbitlab import analyze
+print(analyze("fleet", planes=32, per=32, seed=42)["candidates"][0])
+print(analyze("dynamics", method=1, hours=1)[-1])
+print(analyze("power", days=1)["packs"])
+```
+
+以 `node test.cjs`、`node advanced.test.cjs` 測試。以 `node bundle.cjs` 產生單檔版。
 

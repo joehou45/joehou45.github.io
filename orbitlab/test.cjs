@@ -25,11 +25,11 @@ let c1=e.coverage([s],t,end),c2=e.coverage(m.sats,t,end)
 assert(c1.ratio>0&&c2.ratio>c1.ratio&&c2.ratio<=1)
 console.log('Link, orbit and coverage OK',c1.ratio,c2.ratio)
 let noop=()=>{},c=new Proxy({measureText:str=>({width:str.length*8}),createRadialGradient:()=>({addColorStop:noop}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>o[k]||noop})
-function elem(id){return {value:'',setAttribute:noop,style:{setProperty:noop},classList:{add:noop,remove:noop,contains:()=>false,toggle:noop},clientWidth:1080,clientHeight:680,offsetWidth:id==='inspect'?244:0,showModal(){this.open=true},close(){this.open=false},getContext:()=>c}}
+function elem(id){return {addEventListener:noop,value:'',setAttribute:noop,style:{setProperty:noop},classList:{add:noop,remove:noop,contains:()=>false,toggle:noop},clientWidth:1080,clientHeight:680,offsetWidth:id==='inspect'?244:0,showModal(){this.open=true},close(){this.open=false},getContext:()=>c}}
 let nodes={},document={body:elem(),querySelectorAll:()=>[],createElement:elem,getElementById:id=>nodes[id]??=elem(id),addEventListener:noop}
 let context=vm.createContext({document,setTimeout:noop,clearTimeout:noop,window:{devicePixelRatio:1},innerWidth:1366,performance,requestAnimationFrame:noop,ResizeObserver:class{observe(){}},Image:class{decode(){return new Promise(noop)}},structuredClone,console,assert,a,b})
 let run=code=>vm.runInContext(code,context)
-for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
+for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js','v3.js','v4.js','v5.js','v6.js','v7.js','v8.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
 run(`
 assert(sat().auto);assert.equal(sat().model,'SGP4')
 assert.equal(catalog.size,8);assert.equal(norad(sat()),'25544')
