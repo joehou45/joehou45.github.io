@@ -1,0 +1,12 @@
+let p=labCfg(13,demo()),r=jobs9[13](demo(),p)
+console.log('B7 B10',r.total,r.fuel,r.dv,r.kg)
+assert(Math.abs(r.total-232.4)<.1&&r.fuel.every((x,i)=>Math.abs(x-[1611,455,80][i])<1))
+assert(Math.abs(r.dv-10043)<1&&Math.abs(r.kg-2659)<1)
+assert(r.life[0]>r.life[1]&&r.life[1]>r.life[2])
+assert(Math.abs(foster13([0,0],[100,0,100],5)-(1-Math.exp(-.125)))<1e-5)
+assert.throws(()=>cdm13('MISS_DISTANCE = 1'))
+assert.throws(()=>foster13([0,0],[1,2,1],1))
+let obj='\nREF_FRAME = EME2000\nX = 7000\nY = 0\nZ = 0\nX_DOT = 0\nY_DOT = 7\nZ_DOT = 0\nCR_R = 50\nCT_R = 0\nCT_T = 50\nCN_R = 0\nCN_T = 0\nCN_N = 50\n'
+let h=['POSITION','VELOCITY'].map((k,i)=>['R','T','N'].map((v,j)=>'RELATIVE_'+k+'_'+v+' = '+(i===j?1:0)).join('\n')).join('\n')
+let args=cdm13(h+'\nOBJECT = OBJECT1'+obj+'OBJECT = OBJECT2'+obj)
+assert.deepEqual(args[1],[100,0,100]);assert(foster13(...args,5)>.11)

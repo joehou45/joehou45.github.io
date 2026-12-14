@@ -98,3 +98,7 @@ B5 全年天頂翼，B6 1U 七節點熱網路。耦合模式讀取 V9 設定，�
 ## V12 · resource constrained imaging and downlink scheduling
 
 V9 窗口搭配 V11 電力與熱，逐步貪婪排程。先預留下傳電力，再以日照仰角減兩倍離軸角挑選可拍目標，計入轉向、矩形視場與安裝偏差。以步長為最小拍攝單位，未做全域最佳化。
+
+## V13 · civil orbit budgets lifetime bands and CDM screening
+
+B7 阻力與燃料取第 10 週課程參數，B10 取第 15 週二級運載算例。壽命使用簡化倍率及高度積分，非實測大氣。支援 CCSDS KVN 兩物件位置速度、RTN 位置共變異、相對位置速度，Foster 2D 以極座標網格積分，窄分布可能欠取樣，僅教學。
