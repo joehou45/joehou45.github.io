@@ -38,3 +38,14 @@
 - Lucide 1.8.0 圖示，授權檔見 lucide-LICENSE.txt。https://github.com/lucide-icons/lucide
 - 地表與雲層取自 https://github.com/mrdoob/three.js/tree/r160/examples/textures/planets
 - 夜景取自 https://github.com/vasturiano/three-globe/tree/master/example/img
+
+## V3 至 V7 任務工程
+
+主畫面先選衛星和地面站，按「任務工程」。參數為任務共用，套用後可由主畫面儲存。V3 慣性座標採原軌道模型，機體 +Z 為指向軸，順序 ZYX。自訂模型限已烘焙的靜態網格，不含場景變換、材質及動畫。預覽播放不改變任務時間。
+
+V4 沿用所選衛星 V2 電池、效率、限流功率及基礎耗電，負載改由 V4 指定。cm² 為有效面積，使用者須檢查與機體尺寸是否相容。固定追日展開板獨立於機體。兩節點模型以 200 K 等效環境、固定熱導與放射率近似，未校正實體硬體。曲線按取樣點繪製，首端為當前任務時間。過站採球面近似。長期 SGP4 外推有誤差。V5 遮罩為共用地形與扇區，忽略切站時間；接收腳本需要相容接收器、librtlsdr 與 pyrtlsdr，時間採真實 UTC，只接收。V6 採二秒取樣、每次可見窗口一次攝影，V5 排程提供資料容量，與 V4 負載時間表分開計算。未模擬雲量及轉向限制。
+
+V7 獨立預覽以原軌道的狀態向量為起點，使用固定近似慣性軸，內部單位 km、s。可比較單段 OEM 資料。KVN 支援 UTC 地球軌道子集，省略協方差，OMM 採 5 位數 NORAD。壽命估算用圓軌道平均阻力逐公里積分，未考慮太陽活動、翻滾或軌道機動。RKF78 容差為每步局部控制量。
+
+公開驗證資料來自 [LuPNT GMAT](https://github.com/Stanford-NavLab/LuPNT/tree/main/cpp/test/gmat) 與 [LuPNT Orekit](https://github.com/Stanford-NavLab/LuPNT/tree/main/cpp/test/orekit) 的第一筆地球算例及 [STK EphemerisTimePosVel](https://help.agi.com/stk/Content/stk/example_ephemeris2.htm) 首兩筆。以各自起始位置速度與參考 GM 計算，J2 使用固定慣性 Z 軸。STK 文件只說明星曆格式，無法推定其真實力模型。這些數字只代表單一終點差，並非全域誤差上限。
+

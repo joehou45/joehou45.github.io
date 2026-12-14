@@ -40,3 +40,12 @@ assert.equal(ray6([R+500,0,0],[-1,0,0]),500)
 let captures=shots6(m,{...p6,sun:-90,max:75},g);assert(captures.length>0)
 console.log('V6 camera, storage and timed downlink OK',captures.length)
 `)
+script(7)
+run(`
+let check=compare7();console.log('V7 reference m',check);assert(check.every(r=>isFinite(r[3])));assert(check.filter(r=>r[1]==='二體').every(r=>r[3]<.01))
+let real=parseFeed(bundledTLE,'內建')[0],parsed=parse7(output7(real,[],true)).s
+assert.equal(parsed.b,real.b);assert(Math.abs(rec(parsed).bstar-rec(real).bstar)<1e-12)
+let rows7=propagate7(state7(real,t),t,3600,{...labCfg(7,m),order:6})
+assert.equal(parse7(output7(real,rows7)).rows.length,rows7.length)
+assert(hypot(...add3(rows7.at(-1).slice(1,4),propagate7(state7(real,t),t,3600,{...labCfg(7,m),method:0,step:10,order:6}).at(-1).slice(1,4),-1))<.001)
+`)
