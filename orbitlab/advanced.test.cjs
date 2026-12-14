@@ -11,3 +11,15 @@ for(let mode=0;mode<4;mode++){
 }
 console.log("V3 attitude OK")
 `)
+ctx.setTimeout=setTimeout
+const script=n=>run(fs.readFileSync('v'+n+'.js','utf8'))
+script(4)
+run(`
+assert.equal(discLight(0,1),0);assert.equal(discLight(2,1),1);assert(Math.abs(discLight(1,1)-.5)<.001)
+let p4=labCfg(4,m),b4=pack4(epsBase)
+b4.wh=1;advance4(b4,{...p4,size:0},epsBase,1,5,30);assert(b4.safe)
+`)
+run('run4(m,{...p4,days:3})').then(({packs,rows})=>{
+ assert(rows.length>4000);for(let b of packs)assert(b.min>=0&&b.wh<=b.cap&&Number.isFinite(b.skin)&&b.cap<32.56)
+ console.log('V4 90 days OK',packs.map(b=>b.min))
+})
