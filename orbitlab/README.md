@@ -86,3 +86,7 @@ print(analyze("power", days=1)["packs"])
 ## V9 · shared clock and telemetry
 
 任務工程 → 任務時間軸。步長 1–60 s，依幾何事件分段，SAFE 有遲滯。綠色正常、紅色保護、黃色消旋。B1–3 在 FIREYE 七天情境以全時段預算比較，實傳預設清空即停。CSV 為區段結尾 UTC、電量 %、容量 GB、功率 W。執行 node test/run.cjs 驗收。
+
+## V10 · rigid body ADCS and magnetic control
+
+B4 使用 IAGA IGRF-14（doi:10.5281/zenodo.14012302）2024 年內插係數，固定地球相位、5 s 場網格，1 s RK4，W08 單位磁場 B-dot。高增益下末速對運算順序敏感，依課程以步長乘 1/6。獨立 PD 模擬與任務用理想指向分開。
