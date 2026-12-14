@@ -1,0 +1,5 @@
+let p=labCfg(15,demo()),a=walker15(1,1,p),b=walker15(3,4,p)
+console.log('B9',a.mean,a.worst,b.mean,a.mean/b.mean,b.connected)
+assert(Math.abs(a.mean-13.83)<1&&Math.abs(a.worst-23.98)<.5&&Math.abs(b.mean-1.53)<.2&&Math.abs(a.mean/b.mean-9)<1)
+assert(b.connected>0&&b.ms>0&&walker15(3,4,{...p,isl:10}).connected===0)
+assert.equal(front15([{n:1,worst:2,cost:2},{n:2,worst:2,cost:4}]).length,1)

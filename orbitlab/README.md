@@ -106,3 +106,7 @@ B7 阻力與燃料取第 10 週課程參數，B10 取第 15 週二級運載算�
 ## V14 · rain polarization and horizon masks
 
 B8 為 S 頻段預算。W11 依照 435 MHz 報告的通量、EIRP 與環境損失反算斜距，逐行比較 FSPL。ITU-R P.618 超越率 0.01% 與 P.838-3。遮罩為方位、仰角兩欄無標題 CSV，環狀內插。即時天氣和 SDR 留在外部。
+
+## V15 · Walker Pareto frontier and dynamic relay latency
+
+美西 90 格、48 小時、J2 圓軌道、地固初始節點經度 0°，依 30 秒取樣計算首尾在內的格點平均空窗，再取最差格。離散枚舉，F=1，球形地球遮蔽，5 分鐘更新連線與最短路。V8 WebGPU 核對首幀，完整搜尋在 CPU Worker。
