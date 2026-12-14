@@ -1,4 +1,4 @@
-# OrbitLab V8.1 軌道任務分析
+# OrbitLab V16 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -110,3 +110,18 @@ B8 為 S 頻段預算。W11 依照 435 MHz 報告的通量、EIRP 與環境損�
 ## V15 · Walker Pareto frontier and dynamic relay latency
 
 美西 90 格、48 小時、J2 圓軌道、地固初始節點經度 0°，依 30 秒取樣計算首尾在內的格點平均空窗，再取最差格。離散枚舉，F=1，球形地球遮蔽，5 分鐘更新連線與最短路。V8 WebGPU 核對首幀，完整搜尋在 CPU Worker。
+
+## HIL
+
+使用 Node 22 以上版本。在 orbitlab 目錄執行 `node hil.cjs --mock - 10`，在網站「任務工程 → V16 數位分身」貼上本機程式顯示的 WebSocket 網址並按「連線監看 HIL」。這是回送模式，結束用 Ctrl+C。只監看本機回送資料，請勿公開分享連線網址。瀏覽器可能要求本機網路權限。
+
+實驗板模式另需 Python 3 與 pyserial。將 USB CDC 測試韌體設定為 115200 8N1，執行 `node hil.cjs /dev/ttyACM0 scenario.json 1`。第一參數換成實際埠，第二參數為 OrbitLab 匯出的任務檔或 - 使用 FIREYE，第三參數為時間倍率。板卡應先就緒。以 Node 單調時鐘執行，可測試慢速迴路，沒有硬即時保證。僅連接實驗用控制器。
+
+每行一筆 JSON，感測欄位 v=1、seq 從零開始、utc 為 Unix ms、dt 秒、soc 與 fill 為整數百分比、allow 為本步允許的活動、light=0/1/2 表示全日照／半影／本影。回覆如 `{"v":1,"seq":0,"cmd":1}`。cmd 和 allow 的 bit 0 為相機、bit 1 為下傳。控制器只能在允許集合內選擇，回覆逾時、序號不符或超權立即停止。內建 WASM 控制器低於 30% 停止活動，記錄器滿載停拍、清空停傳。
+
+測試 `node test/run.cjs` 包含 WASM、模擬橋接、序號及逾時。實體板卡須另以對應序列埠驗證。V9–16 案例與參數參考 [CubeSat 課程](https://rhynow.github.io/cubesat-course/)，計算核心以 JavaScript 獨立實作。
+
+
+## V16 · WASM firmware and local USB hardware loop
+
+同一個事件時鐘可由 WASM 或 USB 控制器逐步回覆，網站監看本機迴路。硬體介面與測試方式見上方 HIL。

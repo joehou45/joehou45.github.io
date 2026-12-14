@@ -5,3 +5,4 @@ const versions=Array.from({length:14},(_,i)=>3+i).filter(i=>fs.existsSync('v'+i+
 const src=['engine','power',...versions.map(i=>'v'+i)].map(x=>read(x+'.js')).join('\n;\n')
 const tests=versions.filter(n=>n>=9).map(n=>'{\n'+read('test/v'+n+'.js')+'\n}').join('\n')
 new Function('satellite','assert','module',src+'\n'+tests)(require('../satellite.min.js'),assert,undefined)
+require('./hil.cjs')

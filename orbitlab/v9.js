@@ -57,7 +57,10 @@ function legacy9(m){
  ref.series.forEach((r,j)=>{c.t[j]=r.next;c.soc[j]=r.after;c.pv[j]=r.pv;c.load[j]=r.load;c.link[j]=+r.tx;c.light[j]=r.penumbra?1:r.eclipse?2:0})
  return {channels:c,log:[],actualW:ref.demand/m.hours,legacy:true,start:a,end:b}
 }
-function simulate9(m,p,ev,progress=()=>{}){
+function simulate9(m,p,ev,progress){
+ return clock9(m,p,ev,progress).next().value
+}
+function* clock9(m,p,ev,progress=()=>{}){
  if(p.profile===2)return legacy9(m)
  if(p.low>=p.high)throw Error('恢復電量須高於安全模式門檻')
  ev=ev||geometry9(m,p,progress)
@@ -88,8 +91,14 @@ function simulate9(m,p,ev,progress=()=>{}){
   state.power.socWh=wh;state.data.storedMbit=stored;state.data.overflowMbit=overflow
   image=!mode&&!!targets.size&&(!p.sunOnly||!light)&&(p.drop||stored<capacity)
   link=!mode&&!!stations.size&&(p.full||stored>0)
-  if(!mode&&im&&!image&&targets.size&&(!p.sunOnly||!light)&&t-changed[1]<p.imgDwell*1000&&stored<capacity)image=true
+  // Require a stable off period before restarting after a forced stop.
+  if(!im&&t-changed[1]<p.imgDwell*1000)image=false
   if(!mode&&tx&&!link&&stations.size&&t-changed[2]<p.txDwell*1000)link=true
+  if(p.twin){
+   let frame={v:1,seq:n,utc:t,dt:sec,soc:Math.floor(soc),fill:stored>0?Math.max(1,Math.floor(100*stored/capacity)):0,allow:(image?1:0)|(link?2:0),light}
+   let cmd=reply16(frame,yield frame)
+   image=!!(cmd&1);link=!!(cmd&2)
+  }
   state.act.imaging=!!image;state.act.downlink=!!link
   for(let mod of modules)mod.before?.(state,sec,ctx)
   image=!!state.act.imaging;link=!!state.act.downlink
@@ -120,7 +129,7 @@ function simulate9(m,p,ev,progress=()=>{}){
  return {channels:c,start:a,end:b,log,budget,peak,overflow,sentGB:sent/8000,actualW:energy/m.hours,waste,short,charge,draw,
   balance:(wh-init-charge+draw+waste-short)/Math.max(1,charge,draw),mass:initial+made-sent-overflow-stored}
 }
-const params9={profile:['情境',0,['FIREYE 七天','目前任務','舊電力相容']],dt:['步長 s',10,1,60],full:['發射機',0,['傳完即停','全窗口預算']],sunOnly:['拍攝條件',0,['不限日照','衛星全日照']],icone:['成像半角 °',40,.1,90],dcone:['下傳半角 °',60,.1,90],gb:['容量 GB',5,.001,5000],fill:['初始存量 %',25,0,100],img:['成像 Mbps',5,.01,5000],rate:['下傳 Mbps',10,.01,5000],eff:['鏈路效率 %',90,1,100],drop:['滿載處理',0,['暫停拍攝','丟棄超量']],bus:['匯流排 W',3,0,500],adcs:['ADCS W',3.5,0,500],camera:['相機 W',10,0,500],radio:['下傳 W',14,0,500],wh:['電池 Wh',80,.1,1e5],initial:['初始電量 %',85,0,100],low:['安全模式 %',30,0,99],high:['恢復 %',50,1,100],panel:['面板',0,['天頂','追日','四側']],area:['面積 cm²',1200,0,50000],cell:['電池片效率 %',28,0,100],mppt:['MPPT %',95,1,100],charge:['充電效率 %',94,1,100],discharge:['放電效率 %',92,1,100],detumble:['起始消旋 s',0,0,86400],dwell:['模式停留 s',0,0,3600],imgDwell:['攝影停留 s',0,0,3600],txDwell:['通訊停留 s',0,0,3600]}
+const params9={profile:['情境',0,['FIREYE 七天','目前任務','舊電力相容']],dt:['步長 s',10,1,60],full:['發射機',0,['傳完即停','全窗口預算']],sunOnly:['拍攝條件',0,['不限日照','衛星全日照']],icone:['成像半角 °',40,.1,90],dcone:['下傳半角 °',60,.1,90],gb:['容量 GB',5,.001,5000],fill:['初始存量 %',25,0,100],img:['成像 Mbps',5,.01,5000],rate:['下傳 Mbps',10,.01,5000],eff:['鏈路效率 %',90,1,100],drop:['滿載處理',0,['暫停拍攝','丟棄超量']],bus:['匯流排 W',3,0,500],adcs:['ADCS W',3.5,0,500],camera:['相機 W',10,0,500],radio:['下傳 W',14,0,500],wh:['電池 Wh',80,.1,1e5],initial:['初始電量 %',85,0,100],low:['安全模式 %',30,0,99],high:['恢復 %',50,1,100],panel:['面板',0,['天頂','追日','四側']],area:['面積 cm²',1200,0,50000],cell:['電池片效率 %',28,0,100],mppt:['MPPT %',95,1,100],charge:['充電效率 %',94,1,100],discharge:['放電效率 %',92,1,100],detumble:['起始消旋 s',0,0,86400],dwell:['模式停留 s',0,0,3600],imgDwell:['攝影重啟間隔 s',0,0,3600],txDwell:['通訊停留 s',0,0,3600]}
 jobs9[9]=(m,p,progress)=>simulate9(p.profile?m:fire9(),p,null,progress)
 registerLab(9,'任務時間軸',params9,(...args)=>runPanel9(9,...args))
 
