@@ -41,10 +41,22 @@ let captures=shots6(m,{...p6,sun:-90,max:75},g);assert(captures.length>0)
 console.log('V6 camera, storage and timed downlink OK',captures.length)
 `)
 script(7)
-run(`
+run(String.raw`
 let check=compare7();console.log('V7 reference m',check);assert(check.every(r=>isFinite(r[3])));assert(check.filter(r=>r[1]==='二體').every(r=>r[3]<.01))
 let real=parseFeed(bundledTLE,'內建')[0],parsed=parse7(output7(real,[],true)).s
 assert.equal(parsed.b,real.b);assert(Math.abs(rec(parsed).bstar-rec(real).bstar)<1e-12)
+for(let src of parseFeed(bundledTLE,'內建')){
+ let imported=parse7(output7(src,[],true)).s
+ assert.equal(imported.epoch,src.epoch)
+ assert.equal(imported.a.slice(18,32),src.a.slice(18,32))
+ assert.equal(imported.b,src.b)
+ assert(hypot(...add3(state7(imported,t),state7(src,t),-1))<1e-7)
+}
+for(let [utc,expected] of [['2024-01-01T00:00:00','24001.00000000'],['2024-12-31T12:00:00','24366.50000000']]){
+ let doc=output7(real,[],true).split('\n').map(x=>x.startsWith('EPOCH = ')?'EPOCH = '+utc:x).join('\n')
+ assert.equal(parse7(doc).s.a.slice(18,32),expected)
+}
+console.log('8 OMM round trips and UTC year boundaries OK')
 let rows7=propagate7(state7(real,t),t,3600,{...labCfg(7,m),order:6})
 assert.equal(parse7(output7(real,rows7)).rows.length,rows7.length)
 assert(hypot(...add3(rows7.at(-1).slice(1,4),propagate7(state7(real,t),t,3600,{...labCfg(7,m),method:0,step:10,order:6}).at(-1).slice(1,4),-1))<.001)

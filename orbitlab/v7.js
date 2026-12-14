@@ -80,7 +80,9 @@ function output7(s,rows,omm=false,frame='TEME'){
  else{
   if(s.model!=='SGP4')throw Error('OMM 需要 SGP4 平均根數')
   let r=rec(s)
-  lines.push('MEAN_ELEMENT_THEORY = SGP4','EPOCH = '+utc7(s.epoch),'MEAN_MOTION = '+s.b.slice(52,63).trim(),'ECCENTRICITY = '+s.e,'INCLINATION = '+s.i,'RA_OF_ASC_NODE = '+s.raan,'ARG_OF_PERICENTER = '+s.w,'MEAN_ANOMALY = '+s.m,'EPHEMERIS_TYPE = 0','CLASSIFICATION_TYPE = U','NORAD_CAT_ID = '+norad(s),'ELEMENT_SET_NO = '+s.a.slice(64,68).trim(),'REV_AT_EPOCH = '+s.b.slice(63,68).trim(),'BSTAR = '+r.bstar,'MEAN_MOTION_DOT = '+Number(s.a.slice(33,43)),'MEAN_MOTION_DDOT = '+Number(s.a.slice(44,45)+'0.'+s.a.slice(45,50)+'e'+s.a.slice(50,52)))
+  let y=+s.a.slice(18,20),year=y<57?2000+y:1900+y,us=+s.a.slice(24,32)*864
+  let epochText=utc7(Date.UTC(year,0,+s.a.slice(20,23))+Math.floor(us/1000))+String(us%1000).padStart(3,'0')
+  lines.push('MEAN_ELEMENT_THEORY = SGP4','EPOCH = '+epochText,'MEAN_MOTION = '+s.b.slice(52,63).trim(),'ECCENTRICITY = '+s.e,'INCLINATION = '+s.i,'RA_OF_ASC_NODE = '+s.raan,'ARG_OF_PERICENTER = '+s.w,'MEAN_ANOMALY = '+s.m,'EPHEMERIS_TYPE = 0','CLASSIFICATION_TYPE = U','NORAD_CAT_ID = '+norad(s),'ELEMENT_SET_NO = '+s.a.slice(64,68).trim(),'REV_AT_EPOCH = '+s.b.slice(63,68).trim(),'BSTAR = '+r.bstar,'MEAN_MOTION_DOT = '+Number(s.a.slice(33,43)),'MEAN_MOTION_DDOT = '+Number(s.a.slice(44,45)+'0.'+s.a.slice(45,50)+'e'+s.a.slice(50,52)))
  }
  return lines.join('\n')+'\n'
 }
@@ -94,7 +96,9 @@ function parse7(text){
   return {rows,frame:m.REF_FRAME,name:m.OBJECT_NAME||'OEM'}
  }
  if(!m.CCSDS_OMM_VERS||m.MEAN_ELEMENT_THEORY!=='SGP4'||m.REF_FRAME!=='TEME')throw Error('限 SGP4 TEME OMM')
- let t=time(m.EPOCH),yr=new Date(t).getUTCFullYear(),day=(t-Date.UTC(yr,0,1))/DAY
+ // TLE day 001 is Jan 1. Preserve fractional milliseconds on OMM round trips.
+ let parts=m.EPOCH.replace(/Z$/,'').split('.'),t=time(parts[0]),yr=new Date(t).getUTCFullYear()
+ let day=1+(t-Date.UTC(yr,0,1)+1000*Number('0.'+(parts[1]||'0')))/DAY
  let pad=(x,n,k=0)=>(+x).toFixed(k).padStart(n),id=String(m.NORAD_CAT_ID).padStart(5,'0')
  if(!/^\d{5}$/.test(id)||yr<1957||yr>2056)throw Error('OMM 超出 TLE 編號或年份範圍')
  let exp=x=>{if(!+x)return ' 00000-0';let n=Math.floor(Math.log10(Math.abs(x)))+1;return (x<0?'-':' ')+Math.round(Math.abs(x)*10**(5-n)).toString().padStart(5,'0')+(n<0?'-':'+')+Math.abs(n)}
