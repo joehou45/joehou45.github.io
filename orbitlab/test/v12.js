@@ -1,0 +1,8 @@
+let m=demo(),p=labCfg(12,m)
+let a=jobs9[12](m,p),b=jobs9[12](m,{...p,speed:.02})
+console.log('V12 scheduled frames / slow slew',a.frames,b.frames,a.slewWh)
+assert(a.frames>0&&a.frames>b.frames&&a.slewWh>0&&a.overflow===0)
+assert(Math.abs(a.balance)<1e-9&&a.channels.core.every(Number.isFinite))
+assert(a.channels.image.every((v,i)=>!v||a.channels.slewing[i]===0))
+assert(!jobs9[12](m,{...p,cam:0}).frames)
+assert(!rect12([0,.2,.98],basis,30,5)&&rect12([.2,0,.98],basis,30,5))

@@ -94,3 +94,7 @@ B4 使用 IAGA IGRF-14（doi:10.5281/zenodo.14012302）2024 年內插係數，�
 ## V11 · face solar power and seven node thermal network
 
 B5 全年天頂翼，B6 1U 七節點熱網路。耦合模式讀取 V9 設定，套用 V10 理想姿態，輸入兩欄無表頭 CSV，第一欄遞增。OCV(SOC %, V) 為診斷值，MPPT(W, %) 影響實際充電。可控制相機、通訊負載與電源軌效率。
+
+## V12 · resource constrained imaging and downlink scheduling
+
+V9 窗口搭配 V11 電力與熱，逐步貪婪排程。先預留下傳電力，再以日照仰角減兩倍離軸角挑選可拍目標，計入轉向、矩形視場與安裝偏差。以步長為最小拍攝單位，未做全域最佳化。
