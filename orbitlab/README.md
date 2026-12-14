@@ -102,3 +102,7 @@ V9 窗口搭配 V11 電力與熱，逐步貪婪排程。先預留下傳電力，
 ## V13 · civil orbit budgets lifetime bands and CDM screening
 
 B7 阻力與燃料取第 10 週課程參數，B10 取第 15 週二級運載算例。壽命使用簡化倍率及高度積分，非實測大氣。支援 CCSDS KVN 兩物件位置速度、RTN 位置共變異、相對位置速度，Foster 2D 以極座標網格積分，窄分布可能欠取樣，僅教學。
+
+## V14 · rain polarization and horizon masks
+
+B8 為 S 頻段預算。W11 依照 435 MHz 報告的通量、EIRP 與環境損失反算斜距，逐行比較 FSPL。ITU-R P.618 超越率 0.01% 與 P.838-3。遮罩為方位、仰角兩欄無標題 CSV，環狀內插。即時天氣和 SDR 留在外部。
