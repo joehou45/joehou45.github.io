@@ -81,18 +81,32 @@ async function gpu8(p,ref){
  let d=await adapter.requestDevice()
  try{
   let size=ref.count*16,buffer=d.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC}),read=d.createBuffer({size,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ})
+  // Factor plane rotations and in-plane phases. Avoid device-dependent fast trig.
+  let trig=new Float32Array(4*(p.planes+p.per))
+  for(let j=0;j<p.planes;j++){
+   let o=2*PI*j/p.planes,q=2*PI*j/ref.count
+   trig.set([cos(o),sin(o),cos(q),sin(q)],4*j)
+  }
+  for(let j=0;j<p.per;j++){
+   let q=2*PI*j/p.per
+   trig.set([cos(q),sin(q),cos(p.inc*D),sin(p.inc*D)],4*(j+p.planes))
+  }
+  let angles=d.createBuffer({size:trig.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST})
+  d.queue.writeBuffer(angles,0,trig)
   let module=d.createShaderModule({code:`
   @group(0) @binding(0) var<storage,read_write> data: array<vec4f>;
+  @group(0) @binding(1) var<storage,read> angles: array<vec4f>;
   @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id:vec3u){
    let i=id.x; if(i>=${ref.count}u){return;}
-   let j=f32(i/${p.per}u);let o=6.283185307*j/f32(${p.planes});
-   let q=6.283185307*(f32(i%${p.per}u)/f32(${p.per})+j/f32(${ref.count}));
-   let inc=f32(${p.inc})*0.01745329252;
-   data[i]=vec4f(cos(o)*cos(q)-sin(o)*cos(inc)*sin(q),sin(o)*cos(q)+cos(o)*cos(inc)*sin(q),sin(inc)*sin(q),1.0);
+   let plane=angles[i/${p.per}u];
+   let orbital=angles[${p.planes}u+i%${p.per}u];
+   let c=orbital.x*plane.z-orbital.y*plane.w;
+   let s=orbital.y*plane.z+orbital.x*plane.w;
+   data[i]=vec4f(plane.x*c-plane.y*orbital.z*s,plane.y*c+plane.x*orbital.z*s,orbital.w*s,1.0);
   }`})
   let pipeline=await d.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}})
   let enc=d.createCommandEncoder(),pass=enc.beginComputePass()
-  pass.setPipeline(pipeline);pass.setBindGroup(0,d.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}}]}))
+  pass.setPipeline(pipeline);pass.setBindGroup(0,d.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}},{binding:1,resource:{buffer:angles}}]}))
   pass.dispatchWorkgroups(Math.ceil(ref.count/64));pass.end();enc.copyBufferToBuffer(buffer,0,read,0,size);d.queue.submit([enc.finish()])
   await read.mapAsync(GPUMapMode.READ)
   let values=new Float32Array(read.getMappedRange()),err=0

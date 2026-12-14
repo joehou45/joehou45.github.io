@@ -110,20 +110,41 @@ function drawBus(c,a,p,mesh){
  else for(let j=0;j<3;j++)for(let sign of [-1,1]){
   let k=(j+1)%3,l=(j+2)%3
   function rect(x,y,w,h,fill,line){
-   face([[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([b,d])=>{let z=[0,0,0];z[j]=sign*size[j]/2;z[k]=b-size[k]/2;z[l]=d-size[l]/2;return scale3(z,1.95/size[2])}),fill,line)
+   face([[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([b,d])=>{let z=[0,0,0];z[j]=sign*size[j]/2;z[k]=b-size[k]/2;z[l]=d-size[l]/2;return scale3(z,1.53/size[2])}),fill,line)
   }
   if(dot(a.axes[j],pers)*sign<=0)continue
-  rect(0,0,size[k],size[l],'#d6ab63','#ffe6ab')
-  for(let x=0;x<2*size[k];x++)for(let y=0;y<3*size[l];y++)rect(x/2+.025,y/3+.02,.45,.29,['#193a72','#22529a','#142e60'][j],'#6493ca')
+  rect(0,0,size[k],size[l],'#b89154','#ffe2a1')
+  rect(.03,.03,size[k]-.06,size[l]-.06,'#162e48','#d7ba7f')
+  for(let x=0;x<2*size[k];x++)for(let y=0;y<3*size[l];y++){
+   let b=x/2+.052,d=y/3+.045
+   rect(b,d,.396,.242,['#193a72','#22529a','#142e60'][j],'#6992c8')
+   for(let line=1;line<=3;line++)rect(b+line*.099,d,.003,.242,'#7da5cd','#50769d')
+  }
  }
- for(let {poly,color,stroke} of faces.sort((a,b)=>a.z-b.z)){
+ // Visible faces of a convex box cannot occlude one another. Keep decals above their substrate.
+ if(mesh)faces.sort((a,b)=>a.z-b.z)
+ g.lineWidth=.7
+ for(let {poly,color,stroke} of faces){
   g.beginPath();poly.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fillStyle=color;g.fill();g.strokeStyle=stroke;g.stroke()
  }
- g.font='15px sans-serif'
- ;[a.sun,a.earth,a.v,a.axes[2]].forEach((d,i)=>{
-  let [x,y]=project(scale3(d,1.47));g.strokeStyle=g.fillStyle=['#ffd264','#65b5ff','#52ebbd','#f49cac'][i]
-  g.beginPath();g.moveTo(320,180);g.lineTo(x,y);g.stroke();g.fillText(['太陽','地心','速度','+Z'][i],x+3,y)
+ g.font='bold 15px sans-serif'
+ let directions=[a.sun,a.earth,a.v,a.axes[2]],labels=['太陽','地心','速度','+Z'],colors=['#ffd264','#65b5ff','#52ebbd','#f49cac']
+ let groups=[]
+ directions.forEach((d,i)=>{
+  let entry=groups.find(e=>dot(e.d,d)>.99999)
+  if(entry)entry.label+=' / '+labels[i]
+  else groups.push({d,label:labels[i],color:colors[i]})
  })
+ let placed=[]
+ for(let {d,label,color} of groups){
+  let [x,y]=project(scale3(d,1.46)),angle=atan2(y-180,x-320)
+  g.beginPath();g.moveTo(320,180);g.lineTo(x,y)
+  for(let s of [-.45,.45]){g.moveTo(x,y);g.lineTo(x-10*cos(angle+s),y-10*sin(angle+s))}
+  g.strokeStyle='#061126';g.lineWidth=4;g.stroke();g.strokeStyle=color;g.lineWidth=2;g.stroke()
+  let w=g.measureText(label).width+16,l=x>320?x+6:x-w-6,h=clamp(y-13,3,330)
+  while(placed.some(([px,py,pw])=>l<px+pw&&l+w>px&&Math.abs(py-h)<27))h=h>300?3:h+27
+  placed.push([l,h,w]);g.fillStyle='#071220ed';g.fillRect(l,h,w,26);g.fillStyle=color;g.fillText(label,l+8,h+18)
+ }
 }
 registerLab(3,'姿態',{bus:['機體',0,['1U','2U','3U','6U']],mode:['+Z 指向',0,['對地','追日','地面站','翻滾']],roll:['Roll °',0,-360,360],pitch:['Pitch °',0,-360,360],yaw:['Yaw °',0,-360,360],spin:['翻滾 °/s',3,-90,90]},(root,p,stop)=>{
  root.innerHTML='<div class="labBar"><button id="anim">播放 10×</button><button id="pov">機載視角</button><b id="at"></b></div>'+labCanvas('busView',640,360)+'<p id="quat"></p><label>載入 GLB / glTF（內嵌、已烘焙三角網格，限本次預覽）<input type="file" id="mesh" accept=".gltf,.glb"></label><p>暫停時拖曳機體可調整 Roll / Pitch。視角沿 +Z，綠框為中心。地面站在地平線下時仍顯示幾何指向。</p>'
@@ -139,7 +160,7 @@ registerLab(3,'姿態',{bus:['機體',0,['1U','2U','3U','6U']],mode:['+Z 指向'
  $('mesh').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>12e6)throw Error('上限 12 MB');mesh=readMesh(await f.arrayBuffer());if(c.isConnected)draw()}catch(e){error(e.message)}}
  let last;c.style.touchAction='none';c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);last=e}
  c.onpointermove=e=>{if(timer||!last||!c.hasPointerCapture(e.pointerId))return
-  p.roll=wrap(p.roll+e.clientX-last.clientX);p.pitch=wrap(p.pitch+e.clientY-last.clientY);last=e
+  p.roll=+fixed(wrap(p.roll+e.clientX-last.clientX),1);p.pitch=+fixed(wrap(p.pitch+e.clientY-last.clientY),1);last=e
   for(let k of ['roll','pitch'])$('labForm').elements[k].value=p[k]
   mission.lab[3]={...p};draw()}
  draw()
