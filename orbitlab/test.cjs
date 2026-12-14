@@ -25,12 +25,15 @@ let c1=e.coverage([s],t,end),c2=e.coverage(m.sats,t,end)
 assert(c1.ratio>0&&c2.ratio>c1.ratio&&c2.ratio<=1)
 console.log('Link, orbit and coverage OK',c1.ratio,c2.ratio)
 let noop=()=>{},c=new Proxy({measureText:str=>({width:str.length*8}),createRadialGradient:()=>({addColorStop:noop}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>o[k]||noop})
-function elem(id){return {value:'',style:{setProperty:noop},classList:{add:noop,remove:noop,contains:()=>false,toggle:noop},clientWidth:1080,clientHeight:680,offsetWidth:id==='inspect'?244:0,showModal(){this.open=true},close(){this.open=false},getContext:()=>c}}
+function elem(id){return {value:'',setAttribute:noop,style:{setProperty:noop},classList:{add:noop,remove:noop,contains:()=>false,toggle:noop},clientWidth:1080,clientHeight:680,offsetWidth:id==='inspect'?244:0,showModal(){this.open=true},close(){this.open=false},getContext:()=>c}}
 let nodes={},document={body:elem(),querySelectorAll:()=>[],createElement:elem,getElementById:id=>nodes[id]??=elem(id),addEventListener:noop}
 let context=vm.createContext({document,setTimeout:noop,clearTimeout:noop,window:{devicePixelRatio:1},innerWidth:1366,performance,requestAnimationFrame:noop,ResizeObserver:class{observe(){}},Image:class{decode(){return new Promise(noop)}},structuredClone,console,assert,a,b})
 let run=code=>vm.runInContext(code,context)
-for(let f of ['satellite.min.js','icons.js','engine.js','render.js','app.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
+for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
 run(`
+assert(sat().auto);assert.equal(sat().model,'SGP4')
+assert.equal(catalog.size,8);assert.equal(norad(sat()),'25544')
+mission=demo();refresh()
 texture=Array(3).fill(new Uint8ClampedArray(2048*1024*4));render()
 assert.equal(pick.length,12)
 assert.equal(boxes.length,6)
@@ -45,4 +48,66 @@ applyMission(JSON.parse(JSON.stringify(mission)));render()
 actions.walker();handler({prefix:'C',i:50,h:510,p:3,n:4,f:1,raan:0});assert.equal(mission.sats.length,17);actions.doReset();assert.equal(sat().name,'ISS (ZARYA)')
 console.log('Map, report, access, coverage, add/edit, TLE, JSON and reset logic OK')
 `)
+
+
+// Exercise integration separately from live feeds so tests stay reproducible.
+run(`
+{
+ let real=liveMission()
+ real.start=real.time=real.sats[0].epoch
+ let original=real.sats[0],key=norad(original),old={...original,epoch:original.epoch-H,eps:{...epsBase},name:'Local ISS'}
+ real.sats[0]=old
+ let {next,changes}=newerOrbits(real)
+ assert.equal(changes,1);assert.equal(next.sats[0].name,old.name);assert(next.sats[0].eps)
+ assert.equal(newerOrbits({...real,time:real.time+8*DAY}).changes,0)
+ assert.equal(newerOrbits({...real,sats:[{...old,auto:false}]}).changes,0)
+ mergeCatalog([old]);assert.equal(catalog.get(key).epoch,original.epoch)
+ assert.equal(parseFeed('ISS\\n'+original.a+'\\n'+original.b.slice(0,-1)+'X','CelesTrak').length,0)
+ assert.equal(parseFeed('broken','CelesTrak').length,0)
+ mission=validate(JSON.parse(JSON.stringify(next)));refresh()
+ assert(sat().auto&&sat().eps&&sat().epoch===original.epoch)
+ let t=mission.start,f=mission.start+mission.hours*H,r=powerFor(0)
+ assert(r.dark>0&&r.dark<mission.hours)
+ assert(Math.abs(r.dark-r.shadows.reduce((n,x)=>n+(x[1]-x[0])/H,0))<.0001)
+ assert(Math.abs(r.transmit-events.reduce((n,x)=>n+x.sec/3600,0))<1e-5)
+ assert(r.series.every(z=>z.soc>=0&&z.soc<=100&&(!z.eclipse||z.pv===0)))
+ assert(Math.abs(r.cap*epsBase.initial/100+r.generated+r.unserved-r.demand-r.unused-r.losses-r.energy)<1e-8)
+ assert(Math.abs(epsAt(r,f).soc-r.final)<1e-8)
+ assert.equal(epsAt(r,t).soc,epsBase.initial)
+ let s=sat(),sunlit=r.series.find(q=>!q.eclipse).t+1
+ let half=illumination(s,sunlit,{...epsBase,mode:'fixed',angle:60})
+ assert(Math.abs(half.gain-.5)<.0001)
+ for(let mode of ['sides','zenith','fixed','sun']){
+ let g=illumination(s,sunlit,{...epsBase,mode}).gain;assert(g>=0&&g<=1)
+ if(mode==='sides')assert(g<=Math.SQRT2/4+1e-9)
+ }
+ let flat=simulateEPS(s,{...epsBase,area:0,packV:1,mah:1000,initial:100,obc:1,base:0,payload:0,discharge:100},t,t+2*H,[])
+ assert(Math.abs(flat.firstGap-t-H)<1)
+ assert(Math.abs(flat.firstLow-t-.8*H)<1)
+ assert(Math.abs(flat.unserved-1)<1e-7&&flat.final===0)
+ let full=batteryStep(10,10,epsBase,9,1,1);assert.equal(full.unused,8);assert.equal(full.stored,10)
+ let limited=batteryStep(10,10,{...epsBase,limitOut:1},0,3,1)
+ assert.equal(limited.short,2);assert(limited.stored>8)
+ assert.throws(()=>epsCheck({...epsBase,charge:0}))
+ epsDisplay();assert(modal.innerHTML.includes('電池 SOC'));powerRead(f);assert.equal(powerTime,f)
+ actions.epsJump();assert.equal(mission.time,f)
+ console.log('OrbitLab V2: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
+}
+`)
+const fixture=run('bundledTLE')
+async function checkFeeds(){
+ let store=new Map()
+ Object.assign(context,{AbortController,localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)},fetch:async()=>({ok:true,text:async()=>fixture})})
+ await run('syncCatalog(true)')
+ assert.equal(run('feedStatus'),'已同步')
+ let at=run('lastCheck')
+ context.fetch=async()=>{throw Error('offline')}
+ await run('syncCatalog(true)')
+ assert.equal(run('lastCheck'),at);assert.equal(run('catalog.size'),8)
+ assert(run('feedStatus').includes('失敗'))
+ run('catalog.clear();initCatalog()')
+ assert.equal(run('catalog.size'),8);assert.equal(run('lastCheck'),at)
+ console.log('TLE sync, offline retention and cache reload passed')
+}
+checkFeeds().catch(err=>{console.error(err);process.exitCode=1})
 

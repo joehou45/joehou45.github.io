@@ -1,5 +1,5 @@
 'use strict'
-let mission=demo(),kind='sat',playing=false,fold={},events=[],tab='3d',toastID,handler,viewIndex=0,rows=[],coverData,live=false
+let mission=liveMission(),kind='sat',playing=false,fold={},events=[],tab='3d',toastID,handler,viewIndex=0,rows=[],coverData,live=false
 const body=document.body,modal=$('modal'),sat=()=>mission.sats[mission.si],site=()=>mission.sites[mission.gi],endTime=()=>mission.start+mission.hours*H
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
 const icon=n=>'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[n]+'</svg>'
@@ -29,7 +29,7 @@ function inspect(){
  let next=events.find(p=>p.set>=t),status=next?(next.rise<=t?'通聯中':clock(next.rise)):'無過站'
  let data=sample(64,f=>state(s,t+period(s)*f).alt),min=Math.min(...data),max=Math.max(...data)
  let line=data.map((v,i)=>fixed(i*210/64,1)+','+fixed(40-34*(v-min)/Math.max(.01,max-min),1)).join(' ')
- $('inspect').innerHTML='<div class="row"><span class="badge" style="--c:'+c+'">'+icon(kind==='sat'?'satellite':'radio-tower')+'</span><strong class="ellipsis" title="'+esc(o.name)+'">'+esc(o.name)+'</strong><button title="編輯物件" data-act="edit" class="compact end">'+icon('pencil')+'</button><button title="收合資訊" data-act="closeInfo" class="compact">'+icon('x')+'</button></div><div class="infoHead">'+(kind==='sat'?'<span class="tag mint">'+(s.h<2000?'LEO':s.h<35000?'MEO':'高軌')+'</span><span class="tag">'+(s.model==='SGP4'?'SGP4':s.model==='J2'?'J2 攝動':'二體')+'</span><span class="muted">'+(s.model==='SGP4'?(Math.abs(t-s.epoch)>7*DAY?'TLE 已逾 7 日':'TLE 軌道'):'模擬軌道')+'</span>':'<span class="tag">地面站</span><span class="muted ellipsis">'+esc(s.name)+'</span>')+'</div><div class="metrics">'+info+'</div><div class="details"><div class="row muted">高度變化 <span class="end">未來一圈</span></div><svg class="spark" viewBox="0 0 210 46" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="'+s.color+'" stop-opacity=".32"/><stop offset="1" stop-color="'+s.color+'" stop-opacity=".01"/></linearGradient></defs><polygon points="0,46 '+line+' 210,46" fill="url(#fill)"/><polyline points="'+line+'" fill="none" stroke="'+s.color+'" stroke-width="1.6"/></svg><div class="row muted" style="margin:0 0 14px"><span class="ellipsis">'+esc(g.name)+' · '+(next&&next.rise<=t?'目前':'下次過站')+'</span><span class="end mono">'+status+'</span></div></div>'+btn('access','通聯分析','radio','wide primary')
+ $('inspect').innerHTML='<div class="row"><span class="badge" style="--c:'+c+'">'+icon(kind==='sat'?'satellite':'radio-tower')+'</span><strong class="ellipsis" title="'+esc(o.name)+'">'+esc(o.name)+'</strong><button title="編輯物件" data-act="edit" class="compact end">'+icon('pencil')+'</button><button title="收合資訊" data-act="closeInfo" class="compact">'+icon('x')+'</button></div><div class="infoHead">'+(kind==='sat'?'<span class="tag mint">'+(s.h<2000?'LEO':s.h<35000?'MEO':'高軌')+'</span><span class="tag">'+(s.model==='SGP4'?'SGP4':s.model==='J2'?'J2 攝動':'二體')+'</span><span class="muted">'+(s.model==='SGP4'?(Math.abs(t-s.epoch)>7*DAY?'曆元差逾 7 日':s.auto?'自動 TLE':'手動 TLE'):'模擬軌道')+'</span>':'<span class="tag">地面站</span><span class="muted ellipsis">'+esc(s.name)+'</span>')+'</div>'+(kind==='sat'&&s.model==='SGP4'?'<div class="sub tleMeta">#'+esc(norad(s))+' · '+esc(s.source||'匯入')+'<br>曆元 '+iso(s.epoch).slice(0,16).replace('T',' ')+' UTC</div>':'')+'<div class="metrics">'+info+'</div><div class="details"><div class="row muted">高度變化 <span class="end">未來一圈</span></div><svg class="spark" viewBox="0 0 210 46" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="'+s.color+'" stop-opacity=".32"/><stop offset="1" stop-color="'+s.color+'" stop-opacity=".01"/></linearGradient></defs><polygon points="0,46 '+line+' 210,46" fill="url(#fill)"/><polyline points="'+line+'" fill="none" stroke="'+s.color+'" stroke-width="1.6"/></svg><div class="row muted" style="margin:0 0 14px"><span class="ellipsis">'+esc(g.name)+' · '+(next&&next.rise<=t?'目前':'下次過站')+'</span><span class="end mono">'+status+'</span></div></div>'+btn('access','通聯分析','radio','wide primary')+epsQuick(s,t)
 }
 function ticks(){
  let n=innerWidth<600?4:innerWidth<1050?6:12
@@ -45,7 +45,7 @@ function update(){
 function refresh(){
  $('name').textContent=mission.title
  events=passes(sat(),site(),mission.start,endTime())
- tree();ticks();update()
+ tree();ticks();update();feedBadge()
 }
 function play(v){playing=v;live=false;$('play').innerHTML=icon(v?'pause':'play');$('now').style.color=''}
 function setTime(t){play(false);mission.time=clamp(t,mission.start,endTime());update()}
@@ -89,7 +89,11 @@ function edit(type,existing=false){
  if(!item.name)throw Error('請輸入名稱')
  if(d.tle){let [a,b]=d.tle.trim().split(/\r?\n/);item=tle(item.name,a,b,d.color)}
  else for(let k in d)if(k!=='name')item[k]=k==='epoch'?parseTime(d[k]):['color','model'].includes(k)?d[k]:+d[k]
- if(isSat)item.cone=+d.cone
+ if(isSat){
+  item.cone=+d.cone
+  if(existing&&o.eps)item.eps=o.eps
+  if(existing&&o.auto&&item.a===o.a&&item.b===o.b){item.auto=true;item.source=o.source}
+ }
  let m=structuredClone(mission),arr=isSat?m.sats:m.sites,key=isSat?'si':'gi'
  if(!existing)m[key]=arr.length
  arr[m[key]]=item;applyMission(m,type);selectObject(type,m[key])
@@ -116,7 +120,11 @@ function validate(m){
  for(let g of m.sites)if(typeof g.visible!=='boolean'||!str(g.name)||!valid(g.lat,-90,90)||!valid(g.lon,-180,180)||!valid(g.alt,-500,9000)||!valid(g.min,0,89))throw Error('地面站參數錯誤')
  m.sats.forEach((s,i)=>{
  if(typeof s.visible!=='boolean'||!str(s.name)||typeof s.color!=='string'||!/^#[0-9a-f]{6}$/i.test(s.color)||!valid(s.cone,.1,90)||!['J2','SGP4','TwoBody'].includes(s.model))throw Error('衛星參數錯誤')
- if(s.model==='SGP4')s=m.sats[i]={...tle(s.name,s.a,s.b,s.color),cone:s.cone,visible:!!s.visible}
+ if(s.eps!==undefined)epsCheck(s.eps)
+ if(s.model==='SGP4'){
+  let meta=s.auto===true&&['CelesTrak','AMSAT','內建'].includes(s.source)?{auto:true,source:s.source}:{}
+  s=m.sats[i]={...tle(s.name,s.a,s.b,s.color),cone:s.cone,visible:s.visible,...meta,...(s.eps?{eps:s.eps}:{})}
+ }else if(s.auto)throw Error('自訂軌道不能自動同步')
  else if(!valid(s.h,120,80000)||!valid(s.e,0,.9)||(s.h+R)*(1-s.e)<R+120||!valid(s.i,0,180)||![s.raan,s.m,s.w,s.epoch].every(Number.isFinite))throw Error('請檢查軌道參數，近地點至少需 120 km')
  for(let t of [m.start,m.time,m.start+m.hours*H])state(s,t)
  })
@@ -124,7 +132,7 @@ function validate(m){
 }
 function applyMission(m,k=kind){
  validate(m);let prev=mission,old=kind
- try{mission=m;kind=k;refresh()}catch(e){mission=prev;kind=old;refresh();throw e}
+ try{mission=syncOn?newerOrbits(m).next:m;kind=k;refresh()}catch(e){mission=prev;kind=old;refresh();throw e}
  modal.close();body.classList.remove('hideInfo');dirty=true
 }
 function download(filename,content,type='application/json'){
@@ -190,7 +198,7 @@ function report(mode='ephem'){
  show('任務報表',pickers(mode==='ephem')+'<div class="tabs" style="margin:16px 0">'+[['ephem','星曆'],['sites','地面站比較'],['near','星間最近距離'],['eclipse','日照與地影']].map(([k,n])=>btn('report',n,'',mode===k?'on':'',k)).join('')+'</div>'+out+'<div class="actions">'+btn('csv','匯出完整 CSV','download','primary')+'</div>',true)
 }
 function help(){
- show('使用 OrbitLab','<p>內建任務為合成的模擬軌道，衛星名稱與地面站位置僅供示範。要預測實際過站，請按「＋」匯入近期 TLE 並核對站址、海拔與 UTC 時間。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
+ show('使用 OrbitLab','<p>V2 使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
 }
 function loadLocal(){
  let data=localStorage.getItem('orbitlab-v1')
@@ -198,6 +206,15 @@ function loadLocal(){
  applyMission(JSON.parse(data),'sat');home()
 }
 const actions={
+ catalog:showCatalog,syncNow:()=>syncCatalog(true),trackReal,autoSync:()=>{
+  syncOn=!syncOn;try{localStorage.setItem(syncKey,syncOn?'on':'off')}catch{}
+  showCatalog();feedBadge();if(syncOn){applyUpdates();syncCatalog()}
+ },
+ power:epsDisplay,epsSettings:()=>epsSettings(),epsPreset:k=>epsSettings(k==='basic'?epsBase:{...epsBase,mode:'sides',area:320,obc:2.8,base:.55,payload:2,tx:3}),
+ epsCSV,epsJump:()=>{modal.close();setTime(powerTime);selectObject('sat',mission.si)},
+ realMission:()=>show('載入實際軌道','<p>將以最新可用的 TLE 載入 ISS、FORMOSAT-5 和 FUNcube-1。當前未儲存的任務變更會被取代。</p><div class="actions">'+btn('close','取消','','secondary')+btn('loadReal','載入','','primary')+'</div>'),
+ loadReal:()=>{home();applyMission(liveMission(),'sat');switchMap(false);$('speed').value='1×';play(true);live=true},
+
  close:()=>modal.close(),sidebar:()=>body.classList.toggle('hideAside'),layerMenu:()=>{$('layers').hidden=!$('layers').hidden},
  layer:k=>{mission.layers[k]=!mission.layers[k];tree();dirty=true},fold:k=>{fold[k]=!fold[k];tree()},
  choose:k=>selectObject(k.match(/[a-z]+/)[0],+k.match(/\d+/)[0]),eye:k=>{let o=(k.startsWith('sat')?mission.sats:mission.sites)[+k.match(/\d+/)[0]];o.visible=!o.visible;tree();dirty=true},
@@ -205,12 +222,12 @@ const actions={
  closeInfo:()=>{body.classList.add('hideInfo');dirty=true},restore:()=>{body.classList.remove('hideInfo');update()},
  time:timeConfig,play:()=>{if(!playing&&mission.time>=endTime())mission.time=mission.start;play(!playing)},
  start:()=>setTime(mission.start),end:()=>setTime(endTime()),back:()=>setTime(mission.time-60000),next:()=>setTime(mission.time+60000),
- now:()=>{let t=Date.now();applyMission({...mission,time:t,start:t-60000});$('speed').value='1×';play(true);live=true;$('now').style.color='var(--mint)';if(sat().model!=='SGP4')message('已同步系統時間，仍使用模擬軌道')},
- mission:()=>menu('任務管理',[['rename','重新命名','pencil'],['load','開啟 JSON 或 TLE','folder-open'],['restoreLocal','復原本機存檔','rotate-ccw'],['reset','重設範例任務','refresh-cw']]),
+ now:()=>{let t=Date.now();applyMission({...mission,time:t,start:t-60000});if(syncOn)applyUpdates();$('speed').value='1×';play(true);live=true;$('now').style.color='var(--mint)';if(sat().model!=='SGP4')message('已同步系統時間，仍使用模擬軌道')},
+ mission:()=>menu('任務管理',[['realMission','載入實際軌道','globe'],['rename','重新命名','pencil'],['load','開啟 JSON 或 TLE','folder-open'],['restoreLocal','復原本機存檔','rotate-ccw'],['reset','重設範例任務','refresh-cw']]),
  rename:()=>show('重新命名',form(field('title','任務名稱',mission.title,'text','','',true)),false,d=>applyMission({...mission,title:d.title.trim()})),
  reset:()=>show('重設範例任務','<p>目前尚未儲存的變更將會捨棄，已存入裝置的版本會保留。</p><div class="actions">'+btn('close','取消','','secondary')+btn('doReset','重設','','primary')+'</div>'),
  doReset:()=>{home();$('search').value='';fold={};applyMission(demo(),'sat');switchMap(false)},
- add:()=>menu('新增物件',[['newSat','自訂衛星軌道','satellite'],['walker','Walker 星座','network'],['newSite','新增地面站','radio-tower'],['tle','匯入 TLE','upload']]),
+ add:()=>menu('新增物件',[['catalog','衛星資料與自動更新','refresh-cw'],['newSat','自訂衛星軌道','satellite'],['walker','Walker 星座','network'],['newSite','新增地面站','radio-tower'],['tle','匯入 TLE','upload']]),
  newSat:()=>edit('sat'),newSite:()=>edit('site'),tle:importTLE,edit:()=>edit(kind,true),stationEdit:()=>{kind='site';edit(kind,true)},satEdit:()=>{kind='sat';edit(kind,true)},
  focus:()=>{modal.close();selectObject(kind,kind==='sat'?mission.si:mission.gi)},
  remove:()=>{let arr=kind==='sat'?mission.sats:mission.sites;if(arr.length<2)throw Error('任務至少需各保留一顆衛星與一個地面站');show('刪除物件','<p>確定刪除 '+esc(kind==='sat'?sat().name:site().name)+'？</p><div class="actions">'+btn('close','取消','','secondary')+btn('delete','刪除','trash-2','danger')+'</div>')},
@@ -231,7 +248,7 @@ function switchMap(flat){
  $('axis').hidden=flat;tree();dirty=true
 }
 document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i))
-$('tabs').innerHTML=[['view','軌道視圖','orbit'],['access','通聯分析','radio'],['coverage','覆蓋分析','scan'],['report','任務報表','chart-no-axes-combined']].map(([k,n,i])=>btn(k,n,i,k==='view'?'on':'')).join('')
+$('tabs').innerHTML=[['view','軌道視圖','orbit'],['access','通聯分析','radio'],['coverage','覆蓋分析','scan'],['power','電力模擬','activity'],['report','任務報表','chart-no-axes-combined']].map(([k,n,i])=>btn(k,n,i,k==='view'?'on':'')).join('')
 actions.view=()=>{if(modal.open)modal.close();home();cam.flat=false;switchMap(false)}
 document.addEventListener('click',async e=>{
  let node=e.target.closest('[data-act]');if(!node)return
@@ -248,7 +265,7 @@ modal.onchange=e=>{
  }catch(err){error(err.message)}
  }
 }
-modal.onclose=()=>{dirty=true;update();tree()}
+modal.onclose=()=>{if(pendingRefresh)applyUpdates();dirty=true;update();tree()}
 $('upload').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>1e6)throw Error('請選取小於 1 MB 的任務或 TLE 檔');let s=(await f.text()).trim();if(s.startsWith('{')){applyMission(JSON.parse(s),'sat');home()}else readTLE(s);message('已載入任務資料')}catch(err){error(err.message)}}
 $('search').oninput=tree;$('scrub').oninput=e=>setTime(mission.start+e.target.value/1e5*mission.hours*H)
 $('speed').onchange=()=>{live=false;$('now').style.color=''}
@@ -261,17 +278,21 @@ function loop(now){
  let dt=(now-then)*parseFloat($('speed').value)
  mission.time=Math.min(endTime(),live?Date.now():mission.time+dt)
  if(mission.time===endTime())play(false)
- if(now-lastInfo>180||!playing){update();lastInfo=now}
+ if(now-lastInfo>(live?950:180)||!playing){update();lastInfo=now}
  dirty=true
  }
  if(dirty&&W&&Ht)render()
  }catch(e){play(false);dirty=false;message(e.message)}
  then=now;requestAnimationFrame(loop)
 }
-try{let saved=localStorage.getItem('orbitlab-v1');if(saved)mission=validate(JSON.parse(saved))}catch{mission=demo()}
+try{let saved=localStorage.getItem('orbitlab-v1');if(saved)mission=validate(JSON.parse(saved))}catch{mission=liveMission()}
 if(innerWidth<=960)body.classList.add('hideAside')
 new ResizeObserver(()=>{resizeScene();ticks()}).observe($('stage'))
-resizeScene();refresh();requestAnimationFrame(loop)
+resizeScene();refresh();beginSync()
+if(mission.sats[0]?.auto&&mission.time===mission.start&&Math.abs(Date.now()-mission.time)<30000){
+ $('speed').value='1×';play(true);live=true;$('now').style.color='var(--mint)'
+}
+requestAnimationFrame(loop)
 
 function walker(){
  show('Walker Delta 星座','<p>建立等間距的圓軌道星座。每個軌道面均勻分布於 360°，相鄰軌道面的相位差為 360° × F ÷ 總星數。</p>'+form(field('prefix','衛星名稱前綴','LEO','text','','',true)+field('h','高度（km）',550,'number',150,40000)+field('i','傾角（°）',53,'number',0,180)+field('p','軌道面數 P',3,'number',1,60)+field('n','每面衛星數',4,'number',1,60)+field('f','相位因子 F',1,'number',0,59)+field('raan','起始升交點赤經（°）',0,'number',0,360),'建立星座'),false,d=>{
