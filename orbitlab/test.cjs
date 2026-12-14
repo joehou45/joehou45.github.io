@@ -111,3 +111,28 @@ async function checkFeeds(){
 }
 checkFeeds().catch(err=>{console.error(err);process.exitCode=1})
 
+run(`
+{
+ for(let k of ['A','B','C','D']){
+  actions.course(k)
+  assert.equal(mission.title,'STK 驗證 '+k)
+  if(k==='D'){
+   assert(modal.innerHTML.includes('半影'))
+   let r=powerFor(0)
+   assert(r.series.some(z=>z.penumbra&&z.pv>0&&z.pv<r.peak))
+   assert(Math.abs(r.cap*epsBase.initial/100+r.generated+r.unserved-r.demand-r.unused-r.losses-r.energy)<1e-8)
+   assert(r.series.every(z=>!z.eclipse||z.penumbra||z.pv===0))
+  }else assert.equal(accessIntervals.length,{A:41,B:69,C:4}[k])
+ }
+ help();assert(modal.innerHTML.includes('0.205 s'))
+ mission=demo();refresh();access()
+ assert.equal(accessView,events)
+ edit('sat');handler({name:'Angle',h:1000,epoch:'2024-01-01T00:00:00',model:'TwoBody',frame:'J2000',color:'#ffaa33',i:50,e:.05,raan:132,m:90,anomaly:'TA',w:0,cone:33})
+ assert.equal(sat().frame,'J2000');assert(sat().m<90)
+ let params={...labCfg(8,mission),planes:3,per:4,hours:1,theta:0,adaptive:1}
+ let detail=fleet8(params,[{...site(),min:85}],true)
+ assert(detail.stepSeconds<60&&detail.frames>60)
+ assert(detail.maxGap<=60.00001)
+ console.log('Course UI, penumbra energy, angle conversion, adaptive fleet sampling OK')
+}
+`)

@@ -33,7 +33,7 @@ function accel7(t,y,p){
     a=add3(add3(a,delta,gm/hypot(...delta)**3),q,-gm/dist**2)
    }
   }
-  if(p.srp)a=add3(a,sun,-4.56e-9*p.cr*p.area/p.mass*discLight(acos(clamp(-dot(u,sun),-1,1)),asin(Math.min(1,R/d))))
+  if(p.srp)a=add3(a,sun,-4.56e-9*p.cr*p.area/p.mass*(p.precise?lightGeometry(xyz(r),xyz(sun)).fraction:discLight(acos(clamp(-dot(u,sun),-1,1)),asin(Math.min(1,R/d)))))
  }
  return [...v,...a]
 }
@@ -117,6 +117,7 @@ function compare7(){
 }
 const yes7=['關閉','開啟']
 registerLab(7,'動力學',{method:['積分法',1,['RK4','RKF 7/8']],gravity:['重力帶諧項',1,['二體','J2','至 J4','至 J6']],hours:['數值預測 h',3,.1,72],step:['最大步長 s',60,6,180],tol:['局部容差 m',.01,.00001,10],drag:['大氣阻力',1,yes7],rho:['400 km 密度 ×10⁻¹²',4,0,100],scale:['尺度高度 km',55,10,200],area:['截面 m²',.01,0,100],mass:['質量 kg',1.3,.1,10000],cd:['Cd',2.2,0,5],third:['日月引力',1,yes7],srp:['太陽輻射壓',1,yes7],cr:['Cr',1.4,0,3]},(root,p)=>{
+ p.precise=mission.preciseLight===true
  p.order=[0,2,4,6][p.gravity]
  function draw(source={}){
   let s=source.s||sat(),ref=source.rows,t=ref?ref[0][0]:mission.time,y=ref?ref[0].slice(1):state7(s,t),frame=source.frame||'TEME'

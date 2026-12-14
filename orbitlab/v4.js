@@ -1,16 +1,7 @@
 'use strict'
-// Fraction of unobstructed solar disc from angular circle overlap.
-function discLight(d,r,b=.00465){
- if(d>=r+b)return 1
- if(d<=r-b)return 0
- if(d<=b-r)return 1-(r/b)**2
- let segment=(r,x)=>r*r*(acos(clamp(x/r,-1,1))-x/r*sqrt(Math.max(0,1-(x/r)**2)))
- let x=(d*d+r*r-b*b)/(2*d)
- return clamp(1-(segment(r,x)+segment(b,d-x))/(PI*b*b),0,1)
-}
 const faceLabels=['+X','−X','+Y','−Y','+Z','−Z','展開板']
 function facePower(a,p,eps){
- let light=discLight(acos(clamp(dot(a.earth,a.sun),-1,1)),asin(clamp(R/hypot(...a.r),0,1)))
+ let light=p.precise?lightGeometry(xyz(a.r),xyz(a.sun)).fraction:discLight(acos(clamp(dot(a.earth,a.sun),-1,1)),asin(clamp(R/hypot(...a.r),0,1)))
  let factor=.1361*eps.cell*eps.mppt/10000*light
  let faces=faceLabels.map((_,i)=>factor*p['area'+i]*Math.max(0,i===6?cos(p.tilt*D):dot(a.axes[i>>1],a.sun)*(i%2?-1:1)))
  return {faces,light,pv:faces.reduce((x,y)=>x+y,0)}
@@ -38,8 +29,8 @@ function advance4(b,p,e,pv,loads,dt){
 }
 async function run4(m,p,active=()=>true,progress=()=>{}){
  let s=m.sats[m.si],g=m.sites[m.gi],e={...epsBase,...s.eps},a3=labCfg(3,m),start=m.time,days=[1,7,30,90][p.days]
- let packs=[pack4(e),pack4(e,2),pack4(e)],rows=[],step=[10,30,60,60][p.days],count=days*86400/step
- p={...p,size:a3.bus}
+ let packs=[pack4(e),pack4(e,2),pack4(e)],rows=[],step=m.preciseLight===true?5:[10,30,60,60][p.days],count=days*86400/step
+ p={...p,size:a3.bus,precise:m.preciseLight===true}
  for(let i=0;i<count;i++){
   if(i%2000===0){if(!active())return;progress(i/count);await new Promise(r=>setTimeout(r,0))}
   let time=start+i*step*1000,a=attitude(s,g,time,a3,m.start),{faces,pv,light}=facePower(a,p,e)
@@ -57,7 +48,7 @@ registerLab(4,'電熱',{days:['預測長度',0,['24 小時','7 天','30 天','90
  let data=await run4(mission,p,active,f=>root.textContent='電熱積分 '+Math.round(f*100)+' %')
  if(!active())return
  let {packs,rows,step,days}=data,e={...epsBase,...sat().eps}
- root.innerHTML='<b>V3 '+['對地','追日','地面站','翻滾'][labCfg(3).mode]+'　·　V2 電池 '+e.packV+' V / '+e.mah+' mAh</b><div id="sample4"></div><input id="scr4" aria-label="電力取樣" type="range" min="0" max="'+(rows.length-1)+'" value="0"><p>電量 %（綠）　外殼 °C（紫）　內部 °C（橘）</p>'+labCanvas('chart4',640,200)+table(['配置','最低 SOC','安全 h','缺電 Wh','發電 Wh','需求 Wh'],packs.map((b,i)=>[['原設定','雙倍容量','加追日板'][i],...[b.min,b.safeH,b.gap,b.pvWh,b.loadWh].map(x=>fixed(x))]))+'<p>'+days+' 天，步長 '+step+' 秒。長期外推與快速翻滾僅供趨勢比較，可能漏掉短事件。雙節點估溫、線性開路電壓。低電量保留 STM32 與基礎負載，回升 10 個百分點後恢復。</p><button class="secondary" id="export4">取樣 CSV</button>'
+ root.innerHTML='<b>'+(mission.preciseLight===true?'錐形扁球地影':'球形視盤')+' · V3 '+['對地','追日','地面站','翻滾'][labCfg(3).mode]+'　·　V2 電池 '+e.packV+' V / '+e.mah+' mAh</b><div id="sample4"></div><input id="scr4" aria-label="電力取樣" type="range" min="0" max="'+(rows.length-1)+'" value="0"><p>電量 %（綠）　外殼 °C（紫）　內部 °C（橘）</p>'+labCanvas('chart4',640,200)+table(['配置','最低 SOC','安全 h','缺電 Wh','發電 Wh','需求 Wh'],packs.map((b,i)=>[['原設定','雙倍容量','加追日板'][i],...[b.min,b.safeH,b.gap,b.pvWh,b.loadWh].map(x=>fixed(x))]))+'<p>'+days+' 天，步長 '+step+' 秒。長期外推與快速翻滾僅供趨勢比較，可能漏掉短事件。雙節點估溫、線性開路電壓。低電量保留 STM32 與基礎負載，回升 10 個百分點後恢復。</p><button class="secondary" id="export4">取樣 CSV</button>'
  function render(){
   let r=rows[+$('scr4').value]
   $('sample4').innerHTML=stats([['UTC',stamp(r[0])],[r[8]===0?'本影':r[8]<1?'半影':'日照',fixed(r[9])+' W'],[r[16]?'安全模式':'負載',fixed(r[10])+' W'],['電量',fixed(r[11])+' %'],['端電壓 / 電流',fixed(r[12])+' V / '+fixed(r[13])+' A'],['容量',fixed(r[18])+' Wh'],['外殼 / 內部',fixed(r[14],1)+' / '+fixed(r[15],1)+' °C']])+table(faceLabels.map(x=>x+' W'),[r.slice(1,8).map(x=>fixed(x))])

@@ -13,21 +13,21 @@ function epsCheck(p){
  for(let [k,[label,lo,hi]] of Object.entries(powerFields))if(!Number.isFinite(p[k])||p[k]<lo||p[k]>hi)throw Error('請檢查'+label)
  return p
 }
-function illumination(s,t,p){
+function illumination(s,t,p,precise=false){
  let {position:r,velocity:v}=inertial(s,t),q=sun(t),l=q.lon*D+gmst(t),b=q.lat*D
  let dir={x:cos(l)*cos(b),y:sin(l)*cos(b),z:sin(b)}
  let dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
  let cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x})
- let d=dot(r,dir),eclipse=d<0&&dot(r,r)-d*d<R*R
- if(eclipse)return {eclipse,gain:0}
+ let {state,fraction}=lightGeometry(r,dir,precise?"cone":"cylinder"),eclipse=state!==0
+ if(state===2)return {eclipse,gain:0,penumbra:false}
  let gain=1
  if(p.mode==='fixed')gain=Math.max(0,cos(p.angle*D))
- if(p.mode==='zenith')gain=Math.max(0,d/norm(r))
+ if(p.mode==='zenith')gain=Math.max(0,dot(r,dir)/norm(r))
  if(p.mode==='sides'){
   let normal=cross(r,v),along=cross(normal,r)
   gain=(Math.abs(dot(dir,normal))/norm(normal)+Math.abs(dot(dir,along))/norm(along))/4
  }
- return {eclipse,gain:clamp(gain,0,1)}
+ return {eclipse,gain:fraction*clamp(gain,0,1),penumbra:state===1}
 }
 function batteryStep(stored,capacity,p,pv,load,h){
  let net=pv-load,etaC=p.charge/100,etaD=p.discharge/100
@@ -37,22 +37,24 @@ function batteryStep(stored,capacity,p,pv,load,h){
  return {stored:next,battery:input-output,unused:Math.max(0,net-input),short:Math.max(0,-net-output),
  loss:input*(1-etaC)+output*(1/etaD-1)}
 }
-function simulateEPS(s,p,start,end,windows){
+function simulateEPS(s,p,start,end,windows,precise=false){
  epsCheck(p)
  let cap=p.packV*p.mah/1000,energy=cap*p.initial/100,low=p.initial,firstLow=p.initial<=p.reserve?start:null,firstGap=null
  let generated=0,demand=0,unused=0,unserved=0,losses=0,dark=0,transmit=0,series=[]
  let peak=1361*p.area/10000*p.cell/100*p.mppt/100
  let step=10000,contact=0
- let shadows=shadowWindows(s,start,end),shade=0
+ let light=precise?lightWindows(s,start,end):null
+ let parts=light?[...light.penumbra,...light.umbra].sort((a,b)=>a[0]-b[0]):shadowWindows(s,start,end,{legacy:true})
+ let shadows=unionIntervals(parts),shade=0
  for(let t=start;t<end;){
   while(contact<windows.length&&t>=windows[contact].set)contact++
-  while(shade<shadows.length&&t>=shadows[shade][1])shade++
+  while(shade<parts.length&&t>=parts[shade][1])shade++
   let link=windows[contact],tx=!!link&&t>=link.rise,edge=link?(tx?link.set:link.rise):end
-  let shadow=shadows[shade],edgeS=shadow?(t>=shadow[0]?shadow[1]:shadow[0]):end
+  let shadow=parts[shade],edgeS=shadow?(t>=shadow[0]?shadow[1]:shadow[0]):end
   let cycle=600000,phase=(t-start)%cycle,active=Math.round(cycle*p.duty/100)
-  let next=Math.min(t+step,end,edge,edgeS,t+(phase<active?active:cycle)-phase)
+  let next=Math.min(t+(precise&&shadow&&t>=shadow[0]&&shadow[1]-shadow[0]<60000?1000:step),end,edge,edgeS,t+(phase<active?active:cycle)-phase)
   if(!(next>t))throw Error('時間區段錯誤')
-  let mid=(next+t)/2,h=(next-t)/H,{eclipse,gain}=illumination(s,mid,p)
+  let mid=(next+t)/2,h=(next-t)/H,{eclipse,gain,penumbra}=illumination(s,mid,p,precise)
   let load=p.obc+p.base+(phase<active?p.payload:0)+(tx?p.tx:0)
   let pv=peak*gain,flow=batteryStep(energy,cap,p,pv,load,h)
   let soc=energy/cap*100,after=flow.stored/cap*100
@@ -65,7 +67,7 @@ function simulateEPS(s,p,start,end,windows){
   if(eclipse)dark+=h
   if(tx)transmit+=h
   generated+=pv*h;demand+=load*h;losses+=flow.loss*h;unused+=flow.unused*h;unserved+=flow.short*h
-  series.push({t,next,pv,load,soc,after,wh:energy,tx,eclipse,gain,...flow})
+  series.push({t,next,pv,load,soc,after,wh:energy,tx,eclipse,penumbra,gain,...flow})
   energy=flow.stored;t=next
  }
  return {series,cap,energy,peak,generated,demand,unused,unserved,losses,dark,transmit,low,firstLow,firstGap,start,end,final:100*energy/cap,shadows}
@@ -79,10 +81,10 @@ function epsAt(result,t){
 let powerCache=null,powerTime=0
 function powerFor(i){
  let s=mission.sats[i],g=site(),p=s.eps||epsBase
- let key=JSON.stringify([s,g,p,mission.start,mission.hours])
+ let key=JSON.stringify([s,g,p,mission.start,mission.hours,mission.preciseLight])
  if(powerCache?.key!==key){
   let w=i===mission.si?events:passes(s,g,mission.start,endTime())
-  powerCache={key,result:simulateEPS(s,p,mission.start,endTime(),w)}
+  powerCache={key,result:simulateEPS(s,p,mission.start,endTime(),w,mission.preciseLight===true)}
  }
  return powerCache.result
 }
@@ -116,7 +118,7 @@ function powerRead(t){
  let r=powerCache.result;powerTime=clamp(t,r.start,r.end)
  let z=epsAt(r,powerTime)
  $('epsCursor').setAttribute('transform','translate('+(50+786*(powerTime-r.start)/(r.end-r.start))+' 0)')
- $('epsPoint').innerHTML='<b>'+stamp(powerTime)+' UTC</b> · '+(z.eclipse?'地影':'日照')+(z.tx?' · 發射':'')+' · 電量 '+fixed(z.soc,1)+'%（'+fixed(z.wh)+' Wh） · 發電 '+fixed(z.pv)+' W · 負載 '+fixed(z.load)+' W · '+(z.short>1e-8?'缺電 '+fixed(z.short)+' W':Math.abs(z.battery)<1e-6?'待機':(z.battery>0?'充電 ':'放電 ')+fixed(Math.abs(z.battery))+' W')
+ $('epsPoint').innerHTML='<b>'+stamp(powerTime)+' UTC</b> · '+(z.penumbra?'半影':z.eclipse?'地影':'日照')+(z.tx?' · 發射':'')+' · 電量 '+fixed(z.soc,1)+'%（'+fixed(z.wh)+' Wh） · 發電 '+fixed(z.pv)+' W · 負載 '+fixed(z.load)+' W · '+(z.short>1e-8?'缺電 '+fixed(z.short)+' W':Math.abs(z.battery)<1e-6?'待機':(z.battery>0?'充電 ':'放電 ')+fixed(Math.abs(z.battery))+' W')
  $('epsSlider').value=powerTime-r.start
 }
 function epsDisplay(){
@@ -125,7 +127,7 @@ function epsDisplay(){
  let notice=tone==='bad'?'首次供電不足 '+stamp(r.firstGap)+' UTC，累計缺電 '+fixed(r.unserved,3)+' Wh':tone==='warn'?'電量觸及警戒值 '+p.reserve+'% · '+stamp(r.firstLow)+' UTC':'全程供電足夠，電量高於 '+p.reserve+'% 警戒值'
  let html='<div class="selectors">'+select('powerSat',mission.sats.map((s,i)=>[i,s.name]),mission.si)+select('powerSite',mission.sites.map((g,i)=>[i,g.name]),mission.gi)+btn('epsSettings','電力設定','sliders-horizontal','primary')+'</div>'
  html+='<div class="sub" style="margin-top:10px">'+(s.eps?'自訂':'1U 範例')+' · '+esc(arrangements.find(x=>x[0]===p.mode)[1])+' · '+p.area+' cm² · '+fixed(r.cap)+' Wh · '+mission.hours+' h · 使用所選軌道，非實測遙測</div>'
- html+=stats([['最低電量',fixed(r.low,1)+'%'],['結束電量',fixed(r.final,1)+'%'],['累計發電',fixed(r.generated)+' Wh'],['需求電量',fixed(r.demand)+' Wh']])
+ html+=lightControl('power')+stats([['最低電量',fixed(r.low,1)+'%'],['結束電量',fixed(r.final,1)+'%'],['累計發電',fixed(r.generated)+' Wh'],['需求電量',fixed(r.demand)+' Wh']])
  html+='<div class="epsStatus '+tone+'">'+notice+'</div><div class="epsLegend"><span>電池 SOC</span><span>發電</span><span>負載</span><span>地影</span><span>警戒值</span></div>'
  html+='<div id="epsChart">'+epsGraph(r,p)+'</div><input aria-label="電力模擬時間" id="epsSlider" type="range" min="0" max="'+(r.end-r.start)+'" step="1"><div id="epsPoint"></div>'
  html+='<div class="sub">地影 '+fixed(r.dark*60,1)+' 分鐘 · 發射 '+fixed(r.transmit*60,1)+' 分鐘 · 未利用電能 '+fixed(r.unused)+' Wh · 電池損耗 '+fixed(r.losses)+' Wh</div>'
@@ -164,7 +166,7 @@ function epsQuick(s,t){
  let status='1U 範例'
  if(s.eps||powerCache?.key===JSON.stringify([s,site(),s.eps||epsBase,mission.start,mission.hours])){
   let z=epsAt(powerFor(mission.si),t)
-  status=fixed(z.soc,1)+'% · '+(z.short>1e-8?'缺電':z.eclipse?'地影':'日照')
+  status=fixed(z.soc,1)+'% · '+(z.short>1e-8?'缺電':z.penumbra?'半影':z.eclipse?'地影':'日照')
  }
  return btn('power','電力模擬 <small>'+status+'</small>','activity','quickPower')
 }

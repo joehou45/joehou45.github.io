@@ -41,7 +41,8 @@ function inertial(s,t){
  for(let j=0;j<12;j++)E-=(E-e*sin(E)-M)/(1-e*cos(E))
  function rot(x,y){let u=x*cos(w)-y*sin(w),v=x*sin(w)+y*cos(w);return {x:u*cos(o)-v*c*sin(o),y:u*sin(o)+v*c*cos(o),z:v*sin(i)}}
  let f=a*n/(1-e*cos(E))
- return {position:rot(a*(cos(E)-e),a*sqrt(1-e*e)*sin(E)),velocity:rot(-f*sin(E),f*sqrt(1-e*e)*cos(E))}
+ let raw={position:rot(a*(cos(E)-e),a*sqrt(1-e*e)*sin(E)),velocity:rot(-f*sin(E),f*sqrt(1-e*e)*cos(E))}
+ return s.frame==="J2000"?{position:precess76(raw.position,s.epoch),velocity:precess76(raw.velocity,s.epoch)}:raw
 }
 const ecf=(s,t)=>satellite.eciToEcf(inertial(s,t).position,gmst(t))
 function state(s,t){
@@ -57,25 +58,92 @@ function extreme(fn,l,r,max=true){
  while(r-l>50){let d=(r-l)/3;if((fn(l+d)<fn(r-d))===max)l+=d;else r-=d}
  return Math.round((l+r)/2)
 }
-function passes(s,g,start,end){
- let results=[],elev=t=>look(s,g,t).el,step=Math.min(20000,period(s)/300),a=start,last=elev(a),rise=last>=g.min?a:null,prev=null
- function cross(l,r,up){while(r-l>50){let m=(l+r)/2;if((elev(m)>=g.min)===up)r=m;else l=m}return Math.round((l+r)/2)}
- function finish(set){
-  let top=extreme(elev,rise,set),p=look(s,g,top)
-  results.push({rise,set,top,sec:(set-rise)/1000,...p});rise=null
+// Active rotations for the IAU 1976 precession, from J2000 to mean of epoch.
+function precess76(p,t){
+ const T=(t/86400000-10957.5)/36525,k=T*D/3600
+ const zeta=k*(2306.2181+T*(.30188+.017998*T)),z=k*(2306.2181+T*(1.09468+.018203*T))
+ const theta=k*(2004.3109-T*(.42665+.041833*T))
+ const a=p.x*cos(zeta)-p.y*sin(zeta),b=p.x*sin(zeta)+p.y*cos(zeta),c=a*cos(theta)-p.z*sin(theta)
+ return {x:c*cos(z)-b*sin(z),y:c*sin(z)+b*cos(z),z:a*sin(theta)+p.z*cos(theta)}
+}
+function trueToMean(angle,e){
+ const v=angle*D,E=atan2(sqrt(1-e*e)*sin(v),e+cos(v))
+ return ((E-e*sin(E))/D+360)%360
+}
+function sensorAngle(p,q){
+ const x=q.x-p.x,y=q.y-p.y,z=q.z-p.z
+ return acos(clamp(-(p.x*x+p.y*y+p.z*z)/(norm(p)*hypot(x,y,z)),-1,1))/D
+}
+function offNadir(s,g,t){return sensorAngle(ecf(s,t),satellite.geodeticToEcf(sitePos(g)))}
+function margin(s,g,t,opt={}){
+ let m=look(s,g,t).el-(g.min??0)
+ return opt.useCone?Math.min(m,s.cone-offNadir(s,g,t)):m
+}
+function unionIntervals(list){
+ let out=[]
+ for(let [a,b] of list.slice().sort((x,y)=>x[0]-y[0])){
+  if(!(b>a))continue
+  let last=out.at(-1)
+  if(last&&a<=last[1])last[1]=Math.max(last[1],b)
+  else out.push([a,b])
  }
- for(let b=Math.min(a+step,end);a<end;b=Math.min(a+step,end)){
-  let next=elev(b)
-  if(prev!=null&&prev<last&&last>=next&&last<g.min&&last>g.min-5&&rise==null){
-   let lo=Math.max(start,a-step),top=extreme(elev,lo,b)
-   if(elev(top)>=g.min){rise=cross(lo,top,true);finish(cross(top,b,false))}
+ return out
+}
+function intersectIntervals(a,b){
+ let out=[],i=0,j=0
+ while(i<a.length&&j<b.length){
+  let start=Math.max(a[i][0],b[j][0]),end=Math.min(a[i][1],b[j][1])
+  if(start<end)out.push([start,end])
+  if(a[i][1]<b[j][1])i++;else j++
+ }
+ return out
+}
+function chain(s,sites,start,end,opt={}){
+ // Share the coarse orbit grid across targets. Refined crossings stay site-specific.
+ const grid=new Map(),step=Math.min(20000,period(s)/300)
+ function position(t){
+  if(grid.has(t))return grid.get(t)
+  let p=ecf(s,t)
+  if(grid.size<40000&&Math.abs((t-start)/step-Math.round((t-start)/step))<.001)grid.set(t,p)
+  return p
+ }
+ let merged=unionIntervals(sites.flatMap(g=>passes(s,g,start,end,{...opt,sunOnly:false},position).map(p=>[p.rise,p.set])))
+ return opt.sunOnly?intersectIntervals(merged,lightWindows(s,start,end).sunlight):merged
+}
+function passInfo(s,g,rise,set){
+ const top=clamp(extreme(t=>look(s,g,t).el,rise,set),rise,set)
+ return {rise,set,top,sec:(set-rise)/1000,...look(s,g,top)}
+}
+function passes(s,g,start,end,opt={},position=t=>ecf(s,t)){
+ const geo=sitePos(g),site=satellite.geodeticToEcf(geo),min=g.min??0
+ function score(t){
+  const p=position(t),el=satellite.ecfToLookAngles(geo,p).elevation/D-min
+  return opt.useCone?Math.min(el,s.cone-sensorAngle(p,site)):el
+ }
+ const step=Math.min(20000,period(s)/300),windows=[]
+ let last=score(start),rise=last>=0?start:null,prev=null,previousTime=start
+ function boundary(l,r,up){
+  while(r-l>50){let m=(l+r)/2;if((score(m)>=0)===up)r=m;else l=m}
+  return Math.round((l+r)/2)
+ }
+ for(let a=start,b;a<end;a=b){
+  b=Math.min(a+step,end)
+  const next=score(b)
+  if(last<0&&next<0&&((prev!=null&&prev<last&&last>=next)||a===start||b===end)){
+   const lo=prev!=null&&prev<last?previousTime:a
+   if(opt.useCone||Math.max(last,next)>-5){
+    let top=extreme(score,lo,b)
+    if(score(top)>=0)windows.push([boundary(lo,top,true),boundary(top,b,false)])
+   }
   }
-  if(next>=g.min&&rise==null)rise=cross(a,b,true)
-  if(next<g.min&&rise!=null)finish(cross(a,b,false))
-  prev=last;last=next;a=b
+  if(next>=0&&rise==null)rise=boundary(a,b,true)
+  if(next<0&&rise!=null){windows.push([rise,boundary(a,b,false)]);rise=null}
+  previousTime=a;prev=last;last=next
  }
- if(rise!=null)finish(end)
- return results
+ if(rise!=null)windows.push([rise,end])
+ let result=unionIntervals(windows)
+ if(opt.sunOnly)result=intersectIntervals(result,lightWindows(s,start,end).sunlight)
+ return result.map(([a,b])=>passInfo(s,g,a,b))
 }
 function link(r,d){let path=20*Math.log10(4*PI*d*1000*r.freq*1e6/299792458),rx=r.tx+r.gt+r.gr-r.loss-path;return {path,rx,margin:rx-r.sensitivity}}
 function sun(t){
@@ -86,21 +154,45 @@ function footprint(alt,cone){
  let ratio=(R+alt)/R,b=Math.min(cone*D,asin(1/ratio))
  return asin(clamp(ratio*sin(b),0,1))-b
 }
-function coverage(sats,start,end,deg=5){
- let cells=[],points=[],weight=0,covered=0,steps=Math.ceil((end-start)/60000)
- for(let s of sats)for(let j=0;j<=steps;j++){
-  let q=state(s,start+(end-start)*j/steps)
-  points.push([sin(q.lat*D),cos(q.lat*D),q.lon*D,cos(footprint(q.alt,s.cone))])
- }
+function coverageStep(s){
+ // Bound the fastest sweep using perigee and the Earth rotation rate.
+ const r=Math.max(R+1,(s.h+R)*(1-s.e)),v=sqrt(MU*(2/r-1/(s.h+R)))*R/r+.466
+ return clamp(.5*footprint(r-R,s.cone)*R/v,1,60)
+}
+function coverage(sats,start,end,deg=5,opt={}){
+ const step=opt.adaptive===false?60:Math.min(60,...sats.map(s=>coverageStep(s)))
+ let cells=[],bands=[],weight=0,covered=0,steps=Math.max(1,Math.ceil((end-start)/(1000*step)))
+ if(steps*sats.length>1500000)throw Error('取樣超過 150 萬點，請縮短模擬時間或減少衛星')
  for(let lat=-90+deg/2;lat<90;lat+=deg){
-  let u=sin(lat*D),v=cos(lat*D)
+  let band={u:sin(lat*D),v:cos(lat*D),row:[]}
   for(let lon=-180+deg/2;lon<180;lon+=deg){
-   let hits=0
-   for(let p of points)if(u*p[0]+v*p[1]*cos(lon*D-p[2])>=p[3])hits++
-   cells.push({lat,lon,hits});weight+=v;if(hits)covered+=v
+   let cell={lat,lon,hits:0};cells.push(cell);band.row.push(cell);weight+=band.v
+  }
+  bands.push(band)
+ }
+ for(let s of sats)for(let j=0;j<=steps;j++){
+  let q=state(s,start+(end-start)*j/steps),w=footprint(q.alt,s.cone),cut=cos(w),u=sin(q.lat*D),v=cos(q.lat*D)
+  let lo=Math.max(0,Math.ceil((q.lat-w/D+90)/deg-.5-1e-9)),hi=Math.min(bands.length-1,Math.floor((q.lat+w/D+90)/deg-.5+1e-9))
+  for(let k=lo;k<=hi;k++){
+   let band=bands[k],x=u*band.u,y=v*band.v
+   for(let c of band.row)if(x+y*cos((c.lon-q.lon)*D)>=cut)c.hits++
   }
  }
- return {cells,ratio:covered/weight,steps:steps+1}
+ for(let c of cells)if(c.hits)covered+=cos(c.lat*D)
+ return {cells,ratio:covered/weight,steps:steps+1,stepSeconds:(end-start)/(1000*steps)}
+}
+function utcG(t){
+ let d=new Date(Math.round(t))
+ return d.toISOString().slice(8,10)+' '+'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()]+' '+d.getUTCFullYear()+' '+d.toISOString().slice(11,-1)
+}
+function accessText(windows){
+ const secs=windows.map(([a,b])=>(b-a)/1000),total=secs.reduce((a,b)=>a+b,0)
+ let lines=['Access    Start Time (UTCG)         Stop Time (UTCG)          Duration (sec)','------    ------------------------  ------------------------  --------------']
+ windows.forEach(([a,b],i)=>lines.push(String(i+1).padStart(6)+'    '+utcG(a)+'  '+utcG(b)+'  '+secs[i].toFixed(3).padStart(14)))
+ lines.push('','Statistics','----------')
+ for(let [key,x] of [['Min',secs.length?Math.min(...secs):0],['Max',secs.length?Math.max(...secs):0],['Mean',total/(secs.length||1)],['Total Duration',total]])
+  lines.push(key.padEnd(20)+x.toFixed(3))
+ return lines.join('\r\n')+'\r\n'
 }
 function closest(a,b,start,end){
  function dist(t){let p=inertial(a,t).position,q=inertial(b,t).position;return hypot(p.x-q.x,p.y-q.y,p.z-q.z)}
@@ -109,14 +201,14 @@ function closest(a,b,start,end){
  let t=extreme(dist,Math.max(start,best-15000),Math.min(end,best+15000),false)
  return {t,d:dist(t)}
 }
-if(typeof module!=='undefined')module.exports={state,look,passes,link,coverage,period,closest,epoch,demo,tle,footprint,sun,inertial}
+if(typeof module!=='undefined')module.exports={accessText,utcG,coverageStep,lightGeometry,lightState,lightWindows,shadowWindows,offNadir,margin,chain,unionIntervals,intersectIntervals,precess76,trueToMean,ecf,state,look,passes,link,coverage,period,closest,epoch,demo,tle,footprint,sun,inertial}
 
 
 // Cylindrical Earth shadow. ECF and the Sun direction share an Earth-fixed frame.
-function shadowWindows(s,start,end){
+function cylinderWindows(s,start,end){
  function isDark(t){
-  let p=ecf(s,t),q=sun(t),dot=p.x*cos(q.lat*D)*cos(q.lon*D)+p.y*cos(q.lat*D)*sin(q.lon*D)+p.z*sin(q.lat*D)
-  return dot<0&&norm(p)**2-dot**2<R**2
+  let q=sun(t),b=q.lat*D,l=q.lon*D
+  return lightGeometry(ecf(s,t),{x:cos(b)*cos(l),y:cos(b)*sin(l),z:sin(b)},'cylinder').state===2
  }
  let on=isDark(start),enter=start,intervals=[]
  for(let t=start;t<end;t+=15000){
@@ -129,4 +221,53 @@ function shadowWindows(s,start,end){
  }
  if(on)intervals.push([enter,end])
  return intervals
+}
+
+// Fraction of unobstructed solar disc from angular circle overlap.
+function discLight(d,r,b=.00465){
+ if(d>=r+b)return 1
+ if(d<=r-b)return 0
+ if(d<=b-r)return 1-(r/b)**2
+ let segment=(r,x)=>r*r*(acos(clamp(x/r,-1,1))-x/r*sqrt(Math.max(0,1-(x/r)**2)))
+ let x=(d*d+r*r-b*b)/(2*d)
+ return clamp(1-(segment(r,x)+segment(b,d-x))/(PI*b*b),0,1)
+}
+// Return the unobscured solar fraction in a shared frame with Earth spin along +Z.
+function lightGeometry(p,u,model='cone'){
+ const k=model==='sphere'?1:1/(1-1/298.257223563),au=149597870.7
+ if(model==='cylinder'){
+  let d=p.x*u.x+p.y*u.y+p.z*u.z
+  let dark=d<0&&norm(p)**2-d*d<R*R
+  return {state:dark?2:0,fraction:dark?0:1}
+ }
+ const x=au*u.x-p.x,y=au*u.y-p.y,z=(au*u.z-p.z)*k
+ const ds=hypot(x,y,z),dr=hypot(p.x,p.y,p.z*k)
+ const rs=asin(695700/ds),re=asin(Math.min(1,R/dr))
+ const sep=acos(clamp(-(x*p.x+y*p.y+z*p.z*k)/(ds*dr),-1,1))
+ const state=sep>=re+rs?0:sep<=re-rs?2:1
+ return {state,fraction:state===0?1:state===2?0:discLight(sep,re,rs)}
+}
+function lightState(s,t){
+ let p=ecf(s,t),q=sun(t),b=q.lat*D,l=q.lon*D
+ return lightGeometry(p,{x:cos(b)*cos(l),y:cos(b)*sin(l),z:sin(b)}).state
+}
+function lightWindows(s,start,end){
+ const sunlight=[],penumbra=[],umbra=[],groups=[sunlight,penumbra,umbra]
+ let state=lightState(s,start),enter=start
+ for(let t=start;t<end;t+=5000){
+  let a=t,b=Math.min(t+5000,end),next=lightState(s,b)
+  while(next!==state&&a<b){
+   let hi=b
+   while(hi-a>1){let m=a+Math.floor((hi-a)/2);if(lightState(s,m)===state)a=m;else hi=m}
+   if(hi>enter)groups[state].push([enter,hi])
+   enter=a=hi;state=lightState(s,hi)
+  }
+ }
+ if(end>enter)groups[state].push([enter,end])
+ return {sunlight,penumbra,umbra}
+}
+function shadowWindows(s,start,end,opt={}){
+ if(opt.legacy)return cylinderWindows(s,start,end)
+ let w=lightWindows(s,start,end)
+ return unionIntervals([...w.penumbra,...w.umbra])
 }

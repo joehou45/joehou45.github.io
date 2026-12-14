@@ -71,3 +71,12 @@ dialog.engineering{width:min(1140px,96vw)}
 @media(max-width:740px){.labGrid form{max-height:34dvh;overflow:auto}.labGrid form .primary{position:sticky;bottom:0}.engineering .dialogHead{font-size:.92rem}.engineering .content{padding:11px}}
 @media(max-width:400px){.topTools .group button{font-size:12px;padding:0 5px}.topTools .labOpen{padding:0 4px}}
 
+
+.accessOptions,.stationPick{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0}
+.orbitCheck{display:flex;align-items:center;gap:7px;font-size:14px;color:#d6e4f3;padding:6px 0;cursor:pointer}
+.orbitCheck input[type=checkbox]{width:16px;height:16px;accent-color:#42ebcc;margin:0;flex-shrink:0}
+.stationPick{background:#0a1421;border:1px solid #293c52;border-radius:9px;padding:8px 13px;display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));max-height:162px;overflow:auto}
+.stationPick label{overflow-wrap:anywhere}
+#accessOutput[hidden]{display:none}
+#accessOutput .actions{flex-wrap:wrap}
+

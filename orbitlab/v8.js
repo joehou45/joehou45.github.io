@@ -2,7 +2,12 @@
 // Self-contained numerical kernel used unchanged by browser workers and Python.
 function fleet8(p,sites,record=false){
  const {PI,sin,cos,sqrt,acos}=Math,R=6378.137,rad=PI/180,a=R+p.h,rate=sqrt(398600.4418/a**3),N=p.planes*p.per
- const ci=cos(p.inc*rad),si=sin(p.inc*rad),xyz=new Float64Array(3*N),init=[],frames=Math.ceil(p.hours*60)
+ const ci=cos(p.inc*rad),si=sin(p.inc*rad),xyz=new Float64Array(3*N),init=[],seconds=p.hours*3600
+ // Use the narrowest station visibility cap instead of the imaging cone.
+ const cap=Math.min(...sites.map(g=>acos(6378.137/a*cos(g.min*rad))-g.min*rad))
+ const step=p.adaptive?Math.max(1,Math.min(60,cap*.5/(rate+7.292115e-5))):60
+ const frames=Math.ceil(seconds/step),dt=p.adaptive?seconds/frames:60
+ if(frames*N*sites.length>3e7)throw Error('細取樣運算量過大，請縮短時段或減少星數')
  let wins=0,assign=[],snapshot,links=[],covered=sites.map(()=>0),worst=sites.map(()=>0),gap=sites.map(()=>0)
  for(let j=0;j<p.planes;j++){
   let o=2*PI*j/p.planes
@@ -10,7 +15,7 @@ function fleet8(p,sites,record=false){
  }
  const targets=sites.map(g=>[cos(g.lat*rad),sin(g.lat*rad),g.lon*rad,cos(acos(R/a*cos(g.min*rad))-g.min*rad)])
  for(let frame=0;frame<frames;frame++){
-  let t=frame*60
+  let t=frame*dt
   for(let i=0;i<N;i++){
    let [x,y,q]=init[i],arg=q+t*rate,b=sin(arg),c=cos(arg)
    xyz[3*i]=x*c-y*ci*b;xyz[3*i+1]=y*c+x*ci*b;xyz[3*i+2]=si*b
@@ -37,7 +42,7 @@ function fleet8(p,sites,record=false){
    else worst[g]=Math.max(worst[g],++gap[g])
   })
  }
- return {h:p.h,count:N,per:p.per,coverage:100*wins/(frames*sites.length),maxGap:Math.max(...worst),covered,frames,snapshot,links,assign}
+ return {h:p.h,count:N,per:p.per,coverage:100*wins/(frames*sites.length),maxGap:Math.max(...worst)*dt/60,covered,frames,stepSeconds:dt,snapshot,links,assign}
 }
 function energy8(p){
  let results=[]
@@ -157,11 +162,11 @@ async function run8(root,p,stop,active){
  let best=rank8(results,p)[0],power=energy8({...p,h:best.h}),gpu=await gpu8(p,sample).catch(()=>'WebGPU 不可用 · CPU')
  if(!active())return
  let metrics=stats([['基準星數',sample.count],['單次 CPU 計算',fixed(ms,1)+' ms'],['站時覆蓋',fixed(sample.coverage)+' %'],['首幀星間鏈路',sample.links.length],['搜尋建議',best.count+' 星 / '+fixed(best.h,0)+' km'],['建議覆蓋',fixed(best.coverage)+' %']])
- let body='<h3>基準星座 · '+channel+'</h3>'+metrics+'<p>'+gpu+'。每分鐘每站選一顆可見衛星，同一顆不能同時派兩站。地圖為初始時刻，連線僅檢查相鄰星的地球遮蔽與距離。時間以瀏覽器實測為準。</p>'+table(['站名','可用 min','覆蓋 %'],sites.map((s,i)=>[s.name,sample.covered[i],fixed(sample.covered[i]*100/sample.frames)]))+'<h3>高度與數量搜尋</h3><p>'+(best.coverage<p.goal?'沒有候選達標，依覆蓋率排序。':'優先滿足覆蓋目標，再依星數、最長中斷與高度排序。')+'僅比較離散候選。</p>'+table(['高度 km','星數','站時覆蓋 %','最久中斷 min'],results.map(x=>[x.h,x.count,fixed(x.coverage),x.maxGap]),'',0)+'<h3>單星電力 Monte Carlo · '+p.trials+' 次</h3><p>採建議高度，追日板面積、容量各三種。以 24 小時整圈估算，沿用 V2 效率及警戒值。均勻擾動負載 ±15%、容量 −15% 到 0、發電 −25% 到 0，未校正機率分布。</p>'+table(['板 cm²','電池 Wh','達標 %','最低 SOC 第 5 百分位'],power.map(x=>[fixed(x.area,1),fixed(x.cap),fixed(x.pass),fixed(x.p05)]),'',0)
+ let body='<h3>基準星座 · '+channel+'</h3>'+metrics+'<p>'+gpu+'。每 '+fixed(sample.stepSeconds,2)+' 秒取樣，各站選一顆可見衛星，同一顆不能同時派兩站。地圖為初始時刻，連線僅檢查相鄰星的地球遮蔽與距離。時間以瀏覽器實測為準。</p>'+table(['站名','可用 min','覆蓋 %'],sites.map((s,i)=>[s.name,fixed(sample.covered[i]*sample.stepSeconds/60,2),fixed(sample.covered[i]*100/sample.frames)]))+'<h3>高度與數量搜尋</h3><p>'+(best.coverage<p.goal?'沒有候選達標，依覆蓋率排序。':'優先滿足覆蓋目標，再依星數、最長中斷與高度排序。')+'僅比較離散候選。</p>'+table(['高度 km','星數','站時覆蓋 %','最久中斷 min'],results.map(x=>[x.h,x.count,fixed(x.coverage),fixed(x.maxGap,2)]),'',0)+'<h3>單星電力 Monte Carlo · '+p.trials+' 次</h3><p>採建議高度，追日板面積、容量各三種。以 24 小時整圈估算，沿用 V2 效率及警戒值。均勻擾動負載 ±15%、容量 −15% 到 0、發電 −25% 到 0，未校正機率分布。</p>'+table(['板 cm²','電池 Wh','達標 %','最低 SOC 第 5 百分位'],power.map(x=>[fixed(x.area,1),fixed(x.cap),fixed(x.pass),fixed(x.p05)]),'',0)
  root.innerHTML=labCanvas('map8',640,320)+'<div class="labBar"><button id="report8">工程報告 HTML</button><button id="tasks8">協同排程 CSV</button><button id="links8">星間鏈路 CSV</button></div>'+body
  draw8($('map8'),sample,p)
  $('tasks8').onclick=()=>csv('tasks',[['UTC','site','satellite'],...sample.assign.map(([t,i,j])=>[iso(start+t*1000),sites[i].name,j+1])])
  $('links8').onclick=()=>csv('links',[['A','B','km'],...sample.links.map(([i,j,d])=>[i+1,j+1,d])])
  $('report8').onclick=()=>download('OrbitLab-engineering.html','<!doctype html><meta charset="utf-8"><title>OrbitLab V8</title><style>body{max-width:900px;margin:auto;font:16px/1.55 system-ui;padding:25px;color:#153143}table,img{width:100%}td,th{text-align:left;border-bottom:1px solid #b7c7d3;padding:5px}.stats{display:grid;grid-template-columns:repeat(3,1fr)}b{display:block}pre{white-space:pre-wrap}</style><h1>OrbitLab V8 · '+esc(mission.title)+'</h1>'+iso(start)+'<br><img src="'+$('map8').toDataURL()+'">'+body+'<h3>可重現參數</h3><pre>'+esc(JSON.stringify({p,sites},null,2))+'</pre>','text/html')
 }
-registerLab(8,'星座',{planes:['軌道面',32,1,64],per:['每面星數',32,1,80],h:['基準高度 km',550,150,3000],span:['搜尋 ±km',150,1,1500],inc:['傾角 °',53,0,180],range:['星間距上限 km',3000,1,30000],goal:['覆蓋目標 %',95,0,100],hours:['分析 h',6,1,24],pv:['追日面積 cm²',160,1,5000],wh:['基準電池 Wh',16,1,500],load:['平均耗電 W',2.8,.01,100],trials:['抽樣次數',500,10,10000],seed:['隨機種子',42,1,2147483646]},run8)
+registerLab(8,'星座',{adaptive:['取樣方式',0,['固定 60 秒','依站點視野']],planes:['軌道面',32,1,64],per:['每面星數',32,1,80],h:['基準高度 km',550,150,3000],span:['搜尋 ±km',150,1,1500],inc:['傾角 °',53,0,180],range:['星間距上限 km',3000,1,30000],goal:['覆蓋目標 %',95,0,100],hours:['分析 h',6,1,24],pv:['追日面積 cm²',160,1,5000],wh:['基準電池 Wh',16,1,500],load:['平均耗電 W',2.8,.01,100],trials:['抽樣次數',500,10,10000],seed:['隨機種子',42,1,2147483646]},run8)

@@ -19,6 +19,7 @@ async function main(){
  for(let [k,x] of Object.entries(options))if(p[k]!==x)throw Error('Invalid option '+k)
  if(n===4)return run4(m,p)
  if(n===7){
+   p.precise=m.preciseLight===true
    p.order=[0,2,4,6][p.gravity]
    return propagate7(state7(s,m.time),m.time,p.hours*3600,p)
  }

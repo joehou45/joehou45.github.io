@@ -82,14 +82,16 @@ function edit(type,existing=false){
  else{
  fields+='<label>軌道顏色<input type="color" name="color" value="'+o.color+'" style="height:42px;padding:4px"></label>'+field('cone','感測器半錐角（°）',o.cone,'number',.1,90)
  if(o.model==='SGP4')fields+='<label class="span">TLE 軌道資料<textarea rows="5" name="tle" required>'+esc(o.a+'\n'+o.b)+'</textarea></label>'
- else fields+='<label class="span">軌道模型'+select('model',[['J2','J2 一階長期攝動'],['TwoBody','二體克卜勒']],o.model)+'</label>'+dateField('epoch','軌道曆元（UTC）',o.epoch)+field('h','半長軸 − 地球半徑（km）',o.h,'number',120,80000)+field('e','離心率',o.e,'number',0,.9)+field('i','傾角（°）',o.i,'number',0,180)+field('raan','升交點赤經（°）',fixed(o.raan,6),'number',0,360)+field('w','近地點幅角（°）',o.w,'number',0,360)+field('m','平近點角（°）',fixed(o.m,6),'number',-360,360)
+ else fields+='<label class="span">軌道模型'+select('model',[['J2','J2 一階長期攝動'],['TwoBody','二體克卜勒']],o.model)+'</label>'+dateField('epoch','軌道曆元（UTC）',o.epoch)+'<label class="span">根數座標系'+select('frame',[['MOD','當日赤道（TOD / MOD 近似）'],['J2000','J2000（IAU-76 歲差）']],o.frame||'MOD')+'</label>'+field('h','平均高度 a − R（km）',o.h,'number',120,80000)+field('e','離心率',o.e,'number',0,.9)+field('i','傾角（°）',o.i,'number',0,180)+field('raan','升交點赤經（°）',fixed(o.raan,6),'number',0,360)+field('w','近地點幅角（°）',o.w,'number',0,360)+'<label>近點角類型'+select('anomaly',[['M','平近點角 M'],['TA','真近點角 TA']],'M')+'</label>'+field('m','近點角數值（°）',fixed(o.m,6),'number',-360,360)
  }
  show((existing?'編輯':'新增')+(isSat?'衛星':'地面站'),form(fields,existing?'儲存變更':'加入任務',existing?btn('remove','刪除','trash-2','danger')+btn('focus','定位','crosshair','secondary'):''),false,d=>{
  let item={name:d.name.trim(),visible:true}
  if(!item.name)throw Error('請輸入名稱')
  if(d.tle){let [a,b]=d.tle.trim().split(/\r?\n/);item=tle(item.name,a,b,d.color)}
- else for(let k in d)if(k!=='name')item[k]=k==='epoch'?parseTime(d[k]):['color','model'].includes(k)?d[k]:+d[k]
+ else for(let k in d)if(k!=='name')item[k]=k==='epoch'?parseTime(d[k]):['color','model','frame','anomaly'].includes(k)?d[k]:+d[k]
  if(isSat){
+  if(item.anomaly==='TA')item.m=trueToMean(item.m,item.e)
+  delete item.anomaly
   item.cone=+d.cone
   if(existing&&o.eps)item.eps=o.eps
   if(existing&&o.auto&&item.a===o.a&&item.b===o.b){item.auto=true;item.source=o.source}
@@ -115,11 +117,16 @@ function readTLE(raw){
 function validate(m){
  const valid=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b,str=s=>typeof s==='string'&&s.length>0&&s.length<=100
  if(!str(m.title)||!valid(m.start,-2.2e12,7e12)||!valid(m.hours,.25,168)||!valid(m.time,m.start,m.start+m.hours*H)||!Array.isArray(m.sats)||!Array.isArray(m.sites)||!Number.isInteger(m.si)||!Number.isInteger(m.gi)||!m.sats[m.si]||!m.sites[m.gi]||m.sats.length>60||m.sites.length>60)throw Error('任務格式錯誤或物件超過 60 個')
+ if(m.accessOptions!==undefined){
+  let o=m.accessOptions
+  if(!o||!Array.isArray(o.ids)||o.ids.some(i=>!Number.isInteger(i)||!m.sites[i])||['useCone','multi','sunOnly'].some(k=>o[k]!=null&&typeof o[k]!=='boolean'))throw Error('通聯條件錯誤')
+ }
  for(let k in layerNames)if(typeof m.layers[k]!=='boolean')throw Error('圖層資料錯誤')
  for(let k in demo().rf)if(!valid(m.rf[k],k==='freq'?.001:-500,1e7))throw Error('通訊參數錯誤')
  for(let g of m.sites)if(typeof g.visible!=='boolean'||!str(g.name)||!valid(g.lat,-90,90)||!valid(g.lon,-180,180)||!valid(g.alt,-500,9000)||!valid(g.min,0,89))throw Error('地面站參數錯誤')
  m.sats.forEach((s,i)=>{
  if(typeof s.visible!=='boolean'||!str(s.name)||typeof s.color!=='string'||!/^#[0-9a-f]{6}$/i.test(s.color)||!valid(s.cone,.1,90)||!['J2','SGP4','TwoBody'].includes(s.model))throw Error('衛星參數錯誤')
+ if(s.frame!=null&&!['J2000','MOD'].includes(s.frame))throw Error('根數座標系錯誤')
  if(s.eps!==undefined)epsCheck(s.eps)
  if(s.model==='SGP4'){
   let meta=s.auto===true&&['CelesTrak','AMSAT','內建'].includes(s.source)?{auto:true,source:s.source}:{}
@@ -153,14 +160,57 @@ function plot(fn,start,end,lo,hi,unit){
  let pts=sample(175,f=>[46+f*690,144-124*(fn(start+f*(end-start))-lo)/(hi-lo)]),line=pts.map(a=>a.join(',')).join(' ')
  return '<svg class="plot" viewBox="0 0 760 178"><g fill="#a5b5ca" font-size="12" font-family="monospace">'+sample(3,f=>'<path d="M46 '+(144-124*f)+'h690" stroke="#273343"/><text x="40" y="'+(148-124*f)+'" text-anchor="end">'+fixed(lo+f*(hi-lo),0)+unit+'</text>').join('')+sample(4,f=>'<text x="'+(46+690*f)+'" y="165" text-anchor="'+(f===0?'start':f===1?'end':'middle')+'">'+clock(start+f*(end-start))+'</text>').join('')+'</g><polygon points="46,144 '+line+' 736,144" fill="#42ebcc19"/><polyline fill="none" points="'+line+'" stroke="#42ebcc" stroke-width="2"/></svg>'
 }
+function lightControl(from){
+ return '<label class="orbitCheck"><input type="checkbox" data-light="'+from+'" '+(mission.preciseLight===true?'checked':'')+'>錐形地影與 WGS84 扁率（電力與地影報表共用）</label>'
+}
+let accessView=[],accessIntervals=[],adaptiveGrid=false
+function accessControls(){
+ const opts=mission.accessOptions||{}
+ let box=(k,title)=>'<label class="orbitCheck"><input type="checkbox" data-access="'+k+'" '+(opts[k]?'checked':'')+'>'+title+'</label>'
+ let choices=opts.multi?'<div class="stationPick">'+mission.sites.map((g,i)=>'<label class="orbitCheck"><input type="checkbox" data-station="'+i+'" '+((opts.ids||[]).includes(i)?'checked':'')+'>'+esc(g.name)+' · '+g.min+'°</label>').join('')+'</div><div class="actions">'+btn('chooseStations','全選','','secondary','all')+btn('chooseStations','清空','','secondary','none')+btn('runChain','計算聯集','','primary')+'</div>':''
+ return '<div class="accessOptions">'+box('useCone','套用感測器錐角（'+fixed(sat().cone,1)+'°）')+box('multi','多目標聯集')+box('sunOnly','僅限衛星全日照')+'</div>'+choices+(opts.sunOnly?'<p class="sub">取與衛星全日照區間的交集，排除半影與本影。地面目標可能仍在夜間。</p>':'')
+}
 function access(idx=0){
- viewIndex=idx;let p=events[idx],g=site(),s=sat(),sum=events.reduce((v,p)=>v+p.sec,0)
- let head=['進站 UTC','出站 UTC','時長 (s)','最高仰角','峰值距離 (km)'],data=events.map(p=>[stamp(p.rise),stamp(p.set),fixed(p.sec,1),fixed(p.el)+'°',fixed(p.range,1)])
- rows=[head.concat(['峰值 UTC','峰值方位角 (°)','衛星','地面站']),...data.map((r,i)=>r.concat([iso(events[i].top),fixed(events[i].az),s.name,g.name]))]
- show('通聯分析',pickers()+stats([['過站次數',events.length],['通聯總時間',fixed(sum/60,1)+' min'],['最高仰角',p?fixed(Math.max(...events.map(e=>e.el)))+'°':'—'],['可通聯比例',fixed(sum/(mission.hours*36))+'%']])+(p?'<h3>第 '+(idx+1)+' 次過站 · 仰角變化</h3>'+plot(t=>look(s,g,t).el,p.rise,p.set,0,90,'°')+'<div class="actions">'+btn('rf','鏈路預算','radio','secondary')+btn('jump','定位至峰值 '+clock(p.top),'crosshair','primary')+'</div>'+table(head,data,'pass',idx)+'<div class="sub">點選任一列切換曲線。進出站時間以任務區間為界。</div>':'<p>這段時間無可見過站。可調整地面站最低仰角或延長模擬時長。</p>')+'<div class="actions">'+btn('stationEdit','地面站設定','settings','secondary')+btn('csv','匯出 CSV','download','secondary')+'</div>',true)
+ let opts=mission.accessOptions||{},g=site(),s=sat()
+ if(!idx||!accessView.length)accessView=opts.multi?[]:opts.useCone||opts.sunOnly?passes(s,g,mission.start,endTime(),opts):events
+ const list=accessView
+ if(!list[idx])idx=0
+ viewIndex=idx
+ let p=list[idx],head,data,extra='',intervals
+ if(opts.multi){
+  let sites=mission.sites.filter((_,i)=>opts.ids?.includes(i))
+  intervals=sites.length?chain(s,sites,mission.start,endTime(),opts):[]
+  head=['聯集開始 UTC','聯集結束 UTC','時長 (s)']
+  data=intervals.map(([a,b])=>[iso(a),iso(b),fixed((b-a)/1000,3)])
+  rows=[head,...data]
+  extra='<p class="sub">'+(sites.length?'已合併 '+sites.length+' 個目標，重疊時間只計一次。':'請勾選目標並按「計算聯集」。')+'</p>'
+ }else{
+  intervals=list.map(x=>[x.rise,x.set])
+  head=['進站 UTC','出站 UTC','時長 (s)','最高仰角','峰值距離 (km)']
+  data=list.map(x=>[stamp(x.rise),stamp(x.set),fixed(x.sec,1),fixed(x.el)+'°',fixed(x.range,1)])
+  rows=[head.concat(['峰值 UTC','峰值方位角 (°)','衛星','地面站']),...data.map((r,i)=>r.concat([iso(list[i].top),fixed(list[i].az),s.name,g.name]))]
+  if(p)extra='<h3>第 '+(idx+1)+' 次過站 · 仰角變化</h3>'+plot(t=>look(s,g,t).el,p.rise,p.set,0,90,'°')+'<div class="actions">'+btn('rf','鏈路預算','radio','secondary')+btn('jump','定位至峰值 '+clock(p.top),'crosshair','primary')+'</div>'
+ }
+ accessIntervals=intervals
+ let sum=intervals.reduce((v,[a,b])=>v+(b-a)/1000,0),metrics=[[opts.multi?'聯集段數':'過站次數',intervals.length],['通聯總時間',fixed(sum/60,opts.multi||opts.useCone||opts.sunOnly?3:1)+' min']]
+ if(!opts.multi)metrics.push(['最高仰角',p?fixed(Math.max(...list.map(e=>e.el)))+'°':'—'])
+ metrics.push(['可通聯比例',fixed(sum/(mission.hours*36))+'%'])
+ let result=stats(metrics)+extra+(intervals.length?table(head,data,opts.multi?'':'pass',opts.multi?-1:idx):'<p>沒有符合條件的時段。</p>')
+ let tools='<div class="actions">'+(opts.multi?'':btn('stationEdit','地面站設定','settings','secondary'))+btn('stkAccess','STK Access TXT','download','secondary')+btn('csv','匯出 CSV','download','secondary')+'</div>'
+ show('通聯分析',pickers(!opts.multi)+accessControls()+'<div id="accessOutput">'+result+tools+'</div><p class="sub">篩選只影響本頁與本頁匯出。主時間軸仍顯示所選單站的基本可見時段。</p>',true)
+}
+function stationSelection(){
+ return [...modal.querySelectorAll('[data-station]:checked')].map(x=>+x.dataset.station)
+}
+function preciseReport(s,a,b){
+ const w=lightWindows(s,a,b),names=['日照','半影','本影'],sets=[w.sunlight,w.penumbra,w.umbra]
+ const intervals=sets.flatMap((set,i)=>set.map(([l,r])=>[l,r,names[i]])).sort((x,y)=>x[0]-y[0])
+ const head=['狀態','開始 UTC','結束 UTC','時長 (s)']
+ const data=intervals.map(([l,r,n])=>[n,iso(l),iso(r),fixed((r-l)/1000,3)])
+ return {head,data,out:lightControl('report')+stats(sets.map((set,i)=>[names[i]+' · '+set.length+' 段',fixed(set.reduce((n,[l,r])=>n+(r-l),0)/60000,3)+' min']))+'<p>每 5 秒搜尋邊界，毫秒細分。全日照不含半影，半影依可見日盤面積發電。</p>'+table(head,data)}
 }
 function rf(){
- let p=events[viewIndex],r=mission.rf,l=link(r,p.range),rate=(look(sat(),site(),p.top+500).range-look(sat(),site(),p.top-500).range)
+ let p=accessView[viewIndex],r=mission.rf,l=link(r,p.range),rate=(look(sat(),site(),p.top+500).range-look(sat(),site(),p.top-500).range)
  show('通訊鏈路預算','<p>'+esc(sat().name)+' 與 '+esc(site().name)+' · '+stamp(p.top)+' UTC<br>峰值斜距 '+fixed(p.range)+' km，採自由空間路徑損耗模型。</p>'+stats([['路徑損耗',fixed(l.path)+' dB'],['接收功率',fixed(l.rx)+' dBm'],['鏈路餘裕',fixed(l.margin)+' dB'],['都卜勒近似',fixed(-rate*r.freq*1e6/299792.458,1)+' Hz']])+form(Object.keys(demo().rf).map((k,i)=>field(k,['頻率 (MHz)','發射功率 (dBm)','發射天線增益 (dBi)','接收天線增益 (dBi)','其他損耗 (dB)','接收靈敏度 (dBm)'][i],r[k],'number',i===0?.01:i===4?0:-200,i===0?1e6:200)).join(''),'重新計算',btn('accessBack','回通聯分析','radio','secondary')),true,d=>{for(let k in demo().rf)r[k]=+d[k];rf()})
 }
 
@@ -168,10 +218,10 @@ function coveragePanel(all=false){
  let list=all?mission.sats.filter(s=>s.visible):[sat()]
  if(!list.length)throw Error('請先顯示至少一顆衛星')
  let deg=list.length*mission.hours>250?10:5; if(list.length*mission.hours>1000)throw Error('分析量過大，請縮短時段或減少顯示的衛星數')
- let result=coverage(list,mission.start,endTime(),deg),peak=Math.max(1,...result.cells.map(c=>c.hits))
+ let result=coverage(list,mission.start,endTime(),deg,{adaptive:adaptiveGrid}),peak=Math.max(1,...result.cells.map(c=>c.hits))
  let patches=result.cells.filter(q=>q.hits).map(q=>'<rect x="'+(180+q.lon-deg/2)+'" y="'+(90-q.lat-deg/2)+'" width="'+deg+'" height="'+deg+'" fill="#48ffda" fill-opacity="'+(.25+.68*sqrt(q.hits/peak))+'"/>').join('')
  rows=[['緯度','經度','命中數','時間取樣點數'],...result.cells.map(q=>[q.lat,q.lon,q.hits,result.steps])]
- show('覆蓋分析',pickers(false)+'<div class="tabs" style="margin:15px 0">'+btn('coverage','所選衛星','satellite',all?'':'on')+btn('coverAll','所有顯示的衛星','orbit',all?'on':'')+'</div>'+stats([['衛星數量',list.length],['累積覆蓋面積比',fixed(result.ratio*100)+'%'],['網格解析度',deg+'° × '+deg+'°'],['每星取樣點數',result.steps]])+'<svg class="plot" viewBox="0 0 360 180"><image href="'+texSrc[0]+'" width="360" height="180" opacity=".48"/>'+patches+'</svg><p class="sub">亮度代表命中次數。依各星星下點指向的圓錐感測器，以球形地球、約 60 秒取樣和緯度加權估算。狹窄視野可能漏計。所選衛星半錐角為 '+sat().cone+'°。</p><div class="actions">'+btn('satEdit','調整感測器','settings','secondary')+btn('csv','匯出網格 CSV','download','primary')+'</div>',true)
+ show('覆蓋分析',pickers(false)+'<div class="tabs" style="margin:15px 0">'+btn('coverage','所選衛星','satellite',all?'':'on')+btn('coverAll','所有顯示的衛星','orbit',all?'on':'')+'</div>'+'<label class="orbitCheck"><input type="checkbox" data-grid="'+(all?'all':'one')+'" '+(adaptiveGrid?'checked':'')+'>依足跡半徑自動取樣（1–60 秒）</label>'+stats([['衛星數量',list.length],['累積覆蓋面積比',fixed(result.ratio*100)+'%'],['網格解析度',deg+'° × '+deg+'°'],['每星取樣點數',result.steps]])+'<svg class="plot" viewBox="0 0 360 180"><image href="'+texSrc[0]+'" width="360" height="180" opacity=".48"/>'+patches+'</svg><p class="sub">亮度代表命中次數。依各星星下點指向的圓錐感測器，以球形地球、每 '+fixed(result.stepSeconds,2)+' 秒取樣和緯度加權估算。細取樣可減少時間漏計，空間仍受網格限制。所選衛星半錐角為 '+sat().cone+'°。</p><div class="actions">'+btn('satEdit','調整感測器','settings','secondary')+btn('csv','匯出網格 CSV','download','primary')+'</div>',true)
 }
 function report(mode='ephem'){
  let s=sat(),g=site(),a=mission.start,b=endTime(),out='',head,data
@@ -181,10 +231,12 @@ function report(mode='ephem'){
  data=sample(n,f=>{let t=a+(b-a)*f,q=state(s,t),l=look(s,g,t);return [iso(t).slice(0,19).replace('T',' '),fixed(q.lat,5),fixed(q.lon,5),fixed(q.alt,3),fixed(q.speed,5),fixed(l.el,3),fixed(l.az,3),fixed(l.range,3)]})
  let heights=data.map(r=>+r[3])
  out=stats([['最低高度',fixed(Math.min(...heights))+' km'],['最高高度',fixed(Math.max(...heights))+' km'],['星曆筆數',data.length]])+'<div class="sub">約 60 秒取樣，預覽前 8 筆。CSV 包含完整區間。</div>'+table(head,data.slice(0,8))
+ }else if(mode==='eclipse'&&mission.preciseLight===true){
+  ;({head,data,out}=preciseReport(s,a,b))
  }else if(mode==='eclipse'){
- let list=shadowWindows(s,a,b),sec=list.reduce((acc,[x,y])=>acc+(y-x)/1000,0)
+ let list=shadowWindows(s,a,b,{legacy:true}),sec=list.reduce((acc,[x,y])=>acc+(y-x)/1000,0)
  head=['進入地影 UTC','離開地影 UTC','時長 (s)'];data=list.map(([x,y])=>[iso(x),iso(y),fixed((y-x)/1000,1)])
- out=stats([['地影時段',list.length],['累計地影',fixed(sec/60,1)+' min'],['日照比例',fixed(100*(1-sec*1000/(b-a)))+'%']])+'<p>採圓柱地影與近似太陽方位，未計半影。每 15 秒取樣後細算邊界，區間起訖會截斷事件。</p>'+table(head,data)
+ out=lightControl('report')+stats([['地影時段',list.length],['累計地影',fixed(sec/60,1)+' min'],['日照比例',fixed(100*(1-sec*1000/(b-a)))+'%']])+'<p>採圓柱地影與近似太陽方位，未計半影。每 15 秒取樣後細算邊界，區間起訖會截斷事件。</p>'+table(head,data)
  }else if(mode==='near'){
  head=['比較衛星','最近時間 UTC','最小距離 km']
  data=mission.sats.filter(v=>v!==s).map(v=>{let result=closest(s,v,a,b);return [v.name,iso(result.t),fixed(result.d,3)]}).sort((a,b)=>a[2]-b[2])
@@ -198,7 +250,7 @@ function report(mode='ephem'){
  show('任務報表',pickers(mode==='ephem')+'<div class="tabs" style="margin:16px 0">'+[['ephem','星曆'],['sites','地面站比較'],['near','星間最近距離'],['eclipse','日照與地影']].map(([k,n])=>btn('report',n,'',mode===k?'on':'',k)).join('')+'</div>'+out+'<div class="actions">'+btn('csv','匯出完整 CSV','download','primary')+'</div>',true)
 }
 function help(){
- show('使用 OrbitLab','<p>V2 使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
+ show('使用 OrbitLab · V8.1',aboutChecks()+'<p>衛星追蹤使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
 }
 function loadLocal(){
  let data=localStorage.getItem('orbitlab-v1')
@@ -223,21 +275,24 @@ const actions={
  time:timeConfig,play:()=>{if(!playing&&mission.time>=endTime())mission.time=mission.start;play(!playing)},
  start:()=>setTime(mission.start),end:()=>setTime(endTime()),back:()=>setTime(mission.time-60000),next:()=>setTime(mission.time+60000),
  now:()=>{let t=Date.now();applyMission({...mission,time:t,start:t-60000});if(syncOn)applyUpdates();$('speed').value='1×';play(true);live=true;$('now').style.color='var(--mint)';if(sat().model!=='SGP4')message('已同步系統時間，仍使用模擬軌道')},
- mission:()=>menu('任務管理',[['realMission','載入實際軌道','globe'],['rename','重新命名','pencil'],['load','開啟 JSON 或 TLE','folder-open'],['restoreLocal','復原本機存檔','rotate-ccw'],['reset','重設範例任務','refresh-cw']]),
+ mission:()=>menu('任務管理',[['realMission','載入實際軌道','globe'],['examples','STK 驗證範例','orbit'],['rename','重新命名','pencil'],['load','開啟 JSON 或 TLE','folder-open'],['restoreLocal','復原本機存檔','rotate-ccw'],['reset','重設範例任務','refresh-cw']]),
  rename:()=>show('重新命名',form(field('title','任務名稱',mission.title,'text','','',true)),false,d=>applyMission({...mission,title:d.title.trim()})),
  reset:()=>show('重設範例任務','<p>目前尚未儲存的變更將會捨棄，已存入裝置的版本會保留。</p><div class="actions">'+btn('close','取消','','secondary')+btn('doReset','重設','','primary')+'</div>'),
- doReset:()=>{home();$('search').value='';fold={};applyMission(demo(),'sat');switchMap(false)},
+ doReset:()=>{home();$('search').value='';fold={};let m=demo(),now=Date.now();m.start=now-2*H;m.time=now;for(let s of m.sats)s.epoch=now;applyMission(m,'sat');switchMap(false)},
  add:()=>menu('新增物件',[['catalog','衛星資料與自動更新','refresh-cw'],['newSat','自訂衛星軌道','satellite'],['walker','Walker 星座','network'],['newSite','新增地面站','radio-tower'],['tle','匯入 TLE','upload']]),
  newSat:()=>edit('sat'),newSite:()=>edit('site'),tle:importTLE,edit:()=>edit(kind,true),stationEdit:()=>{kind='site';edit(kind,true)},satEdit:()=>{kind='sat';edit(kind,true)},
  focus:()=>{modal.close();selectObject(kind,kind==='sat'?mission.si:mission.gi)},
  remove:()=>{let arr=kind==='sat'?mission.sats:mission.sites;if(arr.length<2)throw Error('任務至少需各保留一顆衛星與一個地面站');show('刪除物件','<p>確定刪除 '+esc(kind==='sat'?sat().name:site().name)+'？</p><div class="actions">'+btn('close','取消','','secondary')+btn('delete','刪除','trash-2','danger')+'</div>')},
- delete:()=>{let m=structuredClone(mission),key=kind==='sat'?'si':'gi';(kind==='sat'?m.sats:m.sites).splice(m[key],1);m[key]=0;applyMission(m)},
+ delete:()=>{let m=structuredClone(mission),key=kind==='sat'?'si':'gi';(kind==='sat'?m.sats:m.sites).splice(m[key],1);if(key==='gi'&&m.accessOptions)m.accessOptions.ids=m.accessOptions.ids.filter(i=>i!==m[key]).map(i=>i>m[key]?i-1:i);m[key]=0;applyMission(m)},
  save:()=>menu('儲存任務',[['local','儲存到此裝置','save'],['export','下載任務 JSON','download'],['load','開啟 JSON 或 TLE','folder-open']]),
  local:()=>{localStorage.setItem('orbitlab-v1',JSON.stringify(mission));modal.close();message('任務已儲存到此裝置')},
  export:()=>{download('OrbitLab.json',JSON.stringify(mission,null,2));modal.close()},
  load:()=>{$('upload').value='';$('upload').click()},restoreLocal:loadLocal,
+ stkAccess:()=>download('OrbitLab-Access.txt',accessText(accessIntervals),'text/plain;charset=utf-8'),
+ chooseStations:k=>{for(let el of modal.querySelectorAll('[data-station]'))el.checked=k==='all';$('accessOutput').hidden=true},
+ runChain:()=>{mission.accessOptions.ids=stationSelection();access()},
  access:()=>access(),pass:k=>access(+k),accessBack:()=>access(viewIndex),rf,
- jump:()=>{let p=events[viewIndex];modal.close();setTime(p.top);selectObject('sat',mission.si);site().visible=true;tree()},
+ jump:()=>{let p=accessView[viewIndex];modal.close();setTime(p.top);selectObject('sat',mission.si);site().visible=true;tree()},
  coverage:()=>coveragePanel(),coverAll:()=>coveragePanel(true),report:k=>report(k||'ephem'),
  csv:()=>csv('report',rows),help,
  licenses:async()=>{let t=typeof licenses==='string'?licenses:(await Promise.all(['satellite-LICENSE.txt','lucide-LICENSE.txt'].map(f=>fetch(f).then(r=>r.text())))).join('\n');show('開源授權','<pre style="white-space:pre-wrap">'+esc(t)+'</pre>')}
@@ -257,6 +312,18 @@ document.addEventListener('click',async e=>{
 modal.onsubmit=e=>{e.preventDefault();try{handler(Object.fromEntries(new FormData(e.target)))}catch(err){error(err.message)}}
 modal.onchange=e=>{
  let k=e.target.id
+ let el=e.target,d=el.dataset||{}
+ try{
+  if(d.station!==undefined){$('accessOutput').hidden=true;return}
+  if(d.access){
+   let opts=mission.accessOptions??={ids:[mission.gi]}
+   if(opts.multi)opts.ids=stationSelection()
+   opts[d.access]=el.checked
+   access();return
+  }
+  if(d.grid){adaptiveGrid=el.checked;coveragePanel(d.grid==='all');return}
+  if(d.light){mission.preciseLight=el.checked;powerCache=null;if(d.light==='power')epsDisplay();else report('eclipse');return}
+ }catch(err){error(err.message);return}
  if(k==='si'||k==='gi'){
  try{mission[k]=+e.target.value;refresh()
  if(modal.querySelector('[data-act="coverAll"]'))coveragePanel(!!modal.querySelector('[data-act="coverAll"].on'))
@@ -305,3 +372,31 @@ function walker(){
  })
 }
 actions.walker=walker
+
+// Fixed educational cases are kept separate from live NORAD objects.
+function aboutChecks(){
+ return '<h3>模型與驗證</h3><p>OrbitLab · joehou45 專案。專案本體未另列開源授權。第三方授權見下方。TLE 使用 SGP4，自訂軌道使用二體或 J2 長期項。J2000 以 IAU-76 歲差轉到曆元平赤道，忽略章動、極移與 UT1 修正。地球自轉採 GMST。</p><p>太陽位置採低精度公式。預設電力模擬與地影報表沿用圓柱，任務工程電熱預設球形視盤。勾選錐形地影後兩者以 WGS84 扁率近似，半影發電量乘以可見日盤比例。僅限全日照的通聯篩選一律使用新模型。</p><h3>與課程 STK 13.1.0 參考結果比較</h3>'+table(['算例','STK','OrbitLab','差異'],[
+  ['A · 成像','41 段 / 138.1 min','41 段 / 138.0738 min','−0.0262 min'],
+  ['B · 下傳','69 段 / 410.9 min','69 段 / 410.9078 min','+0.0078 min'],
+  ['C · ISS 新竹','4 段','4 段','邊界最大 0.737 s'],
+  ['D · 全日照','4 段','4 段','邊界最大 0.205 s']
+ ])+'<p>以固定輸入執行 test/validate.js。結果限這四個情境。A、B 比較聯集總時長，C、D 比較各起訖時刻。</p>'+btn('examples','開啟驗證範例','orbit','secondary')+'<h3>任務與資料</h3>'
+}
+function courseCase(k){
+ let m=demo(),t=k==='D'?Date.UTC(2024,5,21):Date.UTC(2024,0,1)
+ const fire={name:'FIREYE',visible:true,color:palette[0],model:'J2',frame:'MOD',h:700,e:0,i:98.19278,raan:100.15130,w:0,m:0,epoch:t,cone:k==='A'?40:60}
+ const groups={
+  A:[["Mt_St_Helens",46.2,-122.2,2550],["Shishaldin",54.76,-163.97,2860],["Mt_Cleveland",52.82,-169.94,1730],["Fourpeaked",58.77,-153.67,2100],["Kasatochi",52.18,-175.5,310],["South_Sister",44.1,-121.77,3160],["Lassen",40.49,-121.51,3190],["Mt_Hood",45.37,-121.69,3430],["Mt_Baker",48.78,-121.81,3290],["Mt_Rainier",46.85,-121.76,4390],["Mt_Adams",46.21,-121.49,3740],["Glacier_Peak",48.11,-121.11,3210],["Mt_Shasta",41.41,-122.19,4320],["Newberry",43.72,-121.23,2430],["Crater_Lake",42.93,-122.12,2490],["Redoubt",60.49,-152.74,3110],["Augustine",59.36,-153.43,1250],["Katmai",58.28,-154.96,2050],["Okmok",53.43,-168.13,1070],["Mauna_Loa",19.47,-155.6,4170]],
+  B:[['AGI_HQ',40.0416,-75.5983,100],['Fairbanks_ASF',64.86,-147.85,300]],
+  C:[['Hsinchu_GS',24.7961,120.9967,0]],D:[['Hsinchu_GS',24.7961,120.9967,0]]
+ }
+ let ab=k==='A'||k==='B'
+ m.sites=groups[k].map(([name,lat,lon,alt])=>({name,lat,lon,alt,min:k==='A'?0:5,visible:true}))
+ m.sats=[ab?fire:k==='C'?tle('ISS · 課程模擬','1 25544U 98067A   24001.50000000  .00016717  00000-0  10270-3 0  9009','2 25544  51.6416  21.0000 0007000  90.0000 270.0000 15.50000000    04',palette[0]):{...fire,name:'Sunlight',model:'TwoBody',frame:'J2000',h:600,i:97.79,raan:115.58}]
+ return {...m,start:t,time:t,hours:ab?168:k==='C'?24:6,title:'STK 驗證 '+k,preciseLight:k==='D',accessOptions:{ids:m.sites.map((_,i)=>i),useCone:ab,multi:ab}}
+}
+actions.examples=()=>show('STK 驗證範例','<p>選擇後會替換目前未儲存的任務。範例使用固定的 2024 年日期，ISS 為課程自製 TLE，與即時資料分開。</p>'+btn('export','先下載目前任務','save','secondary')+['A · FIREYE 成像 · 20 座火山','B · FIREYE 下傳 · 兩站聯集','C · ISS 與新竹站','D · J2000 日照與地影'].map(x=>btn('course',x,'orbit','item',x[0])).join(''))
+actions.course=k=>{
+ let m=courseCase(k);play(false);home();fold={};$('search').value='';applyMission(m,'sat');switchMap(false)
+ if(k==='D')report('eclipse');else access()
+}
