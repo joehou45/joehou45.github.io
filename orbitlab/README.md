@@ -82,3 +82,7 @@ print(analyze("power", days=1)["packs"])
 
 以 `node test.cjs`、`node advanced.test.cjs` 測試。以 `node bundle.cjs` 產生單檔版。
 
+
+## V9 · shared clock and telemetry
+
+任務工程 → 任務時間軸。步長 1–60 s，依幾何事件分段，SAFE 有遲滯。綠色正常、紅色保護、黃色消旋。B1–3 在 FIREYE 七天情境以全時段預算比較，實傳預設清空即停。CSV 為區段結尾 UTC、電量 %、容量 GB、功率 W。執行 node test/run.cjs 驗收。

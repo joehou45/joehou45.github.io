@@ -1,0 +1,23 @@
+let cfg=labCfg(9,demo()),m=fire9(),begin=performance.now(),ev=geometry9(m,cfg)
+const first=simulate9(m,cfg,ev),b=first.budget,ms=performance.now()-begin
+console.log('V9 7d CPU incl geometry ms',ms,b)
+assert.equal(ev.image.length,41);assert.equal(ev.link.length,69)
+assert(Math.abs(b.created-.74)<.01&&Math.abs(b.capacity-3.96)<.01)
+assert(Math.abs(b.watts-7.21)<.05)
+assert.equal(b.limit,29)
+let repeat=simulate9(m,cfg,ev)
+for(let k in first.channels)assert.deepEqual(first.channels[k],repeat.channels[k])
+let one=simulate9(m,{...cfg,dt:1},ev)
+assert(Math.abs(one.peak/8000-1.249)<.05&&one.overflow===0)
+assert(one.actualW<b.watts&&one.sentGB<7*b.capacity)
+for(let r of [first,one,simulate9(m,{...cfg,wh:1,initial:1},ev)]){
+ assert(Math.abs(r.balance)<1e-9);assert(Math.abs(r.mass)<1e-7)
+}
+let old=demo(),s=old.sats[0],a=old.start,end=a+old.hours*H,windows=passes(s,old.sites[0],a,end)
+let ref=simulateEPS(s,epsBase,a,end,windows)
+let match=simulate9(old,{...cfg,profile:2})
+assert.equal(match.channels.t.length,ref.series.length)
+ref.series.forEach((x,i)=>assert(Math.abs(match.channels.soc[i]-x.after)<.001))
+assert.equal(migrate9({title:'legacy'}).schemaVersion,9)
+assert.throws(()=>migrate9({schemaVersion:999}))
+console.log('B1–3, determinism, energy, recorder and legacy SOC passed')

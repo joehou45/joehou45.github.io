@@ -1,0 +1,19 @@
+name: OrbitLab acceptance
+on:
+  push:
+    paths: ['orbitlab/**', '.github/workflows/orbitlab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: orbitlab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/validate.js && node test.cjs && node advanced.test.cjs && node test/run.cjs && node bundle.cjs

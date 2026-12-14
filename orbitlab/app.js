@@ -115,6 +115,7 @@ function readTLE(raw){
  m.si=i;m.time=m.start=m.sats[i].epoch;applyMission(m,'sat');selectObject('sat',i)
 }
 function validate(m){
+ migrate9(m)
  const valid=(x,a,b)=>Number.isFinite(x)&&x>=a&&x<=b,str=s=>typeof s==='string'&&s.length>0&&s.length<=100
  if(!str(m.title)||!valid(m.start,-2.2e12,7e12)||!valid(m.hours,.25,168)||!valid(m.time,m.start,m.start+m.hours*H)||!Array.isArray(m.sats)||!Array.isArray(m.sites)||!Number.isInteger(m.si)||!Number.isInteger(m.gi)||!m.sats[m.si]||!m.sites[m.gi]||m.sats.length>60||m.sites.length>60)throw Error('任務格式錯誤或物件超過 60 個')
  if(m.accessOptions!==undefined){
@@ -250,7 +251,7 @@ function report(mode='ephem'){
  show('任務報表',pickers(mode==='ephem')+'<div class="tabs" style="margin:16px 0">'+[['ephem','星曆'],['sites','地面站比較'],['near','星間最近距離'],['eclipse','日照與地影']].map(([k,n])=>btn('report',n,'',mode===k?'on':'',k)).join('')+'</div>'+out+'<div class="actions">'+btn('csv','匯出完整 CSV','download','primary')+'</div>',true)
 }
 function help(){
- show('使用 OrbitLab · V8.1',aboutChecks()+'<p>衛星追蹤使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
+ show('使用 OrbitLab · V9',aboutChecks()+'<p>衛星追蹤使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
 }
 function loadLocal(){
  let data=localStorage.getItem('orbitlab-v1')
@@ -375,25 +376,12 @@ actions.walker=walker
 
 // Fixed educational cases are kept separate from live NORAD objects.
 function aboutChecks(){
- return '<h3>模型與驗證</h3><p>OrbitLab · joehou45 專案。專案本體未另列開源授權。第三方授權見下方。TLE 使用 SGP4，自訂軌道使用二體或 J2 長期項。J2000 以 IAU-76 歲差轉到曆元平赤道，忽略章動、極移與 UT1 修正。地球自轉採 GMST。</p><p>太陽位置採低精度公式。預設電力模擬與地影報表沿用圓柱，任務工程電熱預設球形視盤。勾選錐形地影後兩者以 WGS84 扁率近似，半影發電量乘以可見日盤比例。僅限全日照的通聯篩選一律使用新模型。</p><h3>與課程 STK 13.1.0 參考結果比較</h3>'+table(['算例','STK','OrbitLab','差異'],[
+ return versionNotes()+'<h3>模型與驗證</h3><p>OrbitLab · joehou45 專案。專案本體未另列開源授權。第三方授權見下方。TLE 使用 SGP4，自訂軌道使用二體或 J2 長期項。J2000 以 IAU-76 歲差轉到曆元平赤道，忽略章動、極移與 UT1 修正。地球自轉採 GMST。</p><p>太陽位置採低精度公式。預設電力模擬與地影報表沿用圓柱，任務工程電熱預設球形視盤。勾選錐形地影後兩者以 WGS84 扁率近似，半影發電量乘以可見日盤比例。僅限全日照的通聯篩選一律使用新模型。</p><h3>與課程 STK 13.1.0 參考結果比較</h3>'+table(['算例','STK','OrbitLab','差異'],[
   ['A · 成像','41 段 / 138.1 min','41 段 / 138.0738 min','−0.0262 min'],
   ['B · 下傳','69 段 / 410.9 min','69 段 / 410.9078 min','+0.0078 min'],
   ['C · ISS 新竹','4 段','4 段','邊界最大 0.737 s'],
   ['D · 全日照','4 段','4 段','邊界最大 0.205 s']
  ])+'<p>以固定輸入執行 test/validate.js。結果限這四個情境。A、B 比較聯集總時長，C、D 比較各起訖時刻。</p>'+btn('examples','開啟驗證範例','orbit','secondary')+'<h3>任務與資料</h3>'
-}
-function courseCase(k){
- let m=demo(),t=k==='D'?Date.UTC(2024,5,21):Date.UTC(2024,0,1)
- const fire={name:'FIREYE',visible:true,color:palette[0],model:'J2',frame:'MOD',h:700,e:0,i:98.19278,raan:100.15130,w:0,m:0,epoch:t,cone:k==='A'?40:60}
- const groups={
-  A:[["Mt_St_Helens",46.2,-122.2,2550],["Shishaldin",54.76,-163.97,2860],["Mt_Cleveland",52.82,-169.94,1730],["Fourpeaked",58.77,-153.67,2100],["Kasatochi",52.18,-175.5,310],["South_Sister",44.1,-121.77,3160],["Lassen",40.49,-121.51,3190],["Mt_Hood",45.37,-121.69,3430],["Mt_Baker",48.78,-121.81,3290],["Mt_Rainier",46.85,-121.76,4390],["Mt_Adams",46.21,-121.49,3740],["Glacier_Peak",48.11,-121.11,3210],["Mt_Shasta",41.41,-122.19,4320],["Newberry",43.72,-121.23,2430],["Crater_Lake",42.93,-122.12,2490],["Redoubt",60.49,-152.74,3110],["Augustine",59.36,-153.43,1250],["Katmai",58.28,-154.96,2050],["Okmok",53.43,-168.13,1070],["Mauna_Loa",19.47,-155.6,4170]],
-  B:[['AGI_HQ',40.0416,-75.5983,100],['Fairbanks_ASF',64.86,-147.85,300]],
-  C:[['Hsinchu_GS',24.7961,120.9967,0]],D:[['Hsinchu_GS',24.7961,120.9967,0]]
- }
- let ab=k==='A'||k==='B'
- m.sites=groups[k].map(([name,lat,lon,alt])=>({name,lat,lon,alt,min:k==='A'?0:5,visible:true}))
- m.sats=[ab?fire:k==='C'?tle('ISS · 課程模擬','1 25544U 98067A   24001.50000000  .00016717  00000-0  10270-3 0  9009','2 25544  51.6416  21.0000 0007000  90.0000 270.0000 15.50000000    04',palette[0]):{...fire,name:'Sunlight',model:'TwoBody',frame:'J2000',h:600,i:97.79,raan:115.58}]
- return {...m,start:t,time:t,hours:ab?168:k==='C'?24:6,title:'STK 驗證 '+k,preciseLight:k==='D',accessOptions:{ids:m.sites.map((_,i)=>i),useCone:ab,multi:ab}}
 }
 actions.examples=()=>show('STK 驗證範例','<p>選擇後會替換目前未儲存的任務。範例使用固定的 2024 年日期，ISS 為課程自製 TLE，與即時資料分開。</p>'+btn('export','先下載目前任務','save','secondary')+['A · FIREYE 成像 · 20 座火山','B · FIREYE 下傳 · 兩站聯集','C · ISS 與新竹站','D · J2000 日照與地影'].map(x=>btn('course',x,'orbit','item',x[0])).join(''))
 actions.course=k=>{

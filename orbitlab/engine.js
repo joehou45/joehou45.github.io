@@ -10,7 +10,7 @@ function demo(){
   let raan=(lon+(gmst(epoch)-atan2(sin(u)*cos(i*D),cos(u)))/D+720)%360
   return {name,h,i,e,raan,w:0,m:u/D,epoch,color:palette[c],visible:true,model:'J2',cone:45}
  }
- return {title:'低軌衛星任務',time:epoch,start:epoch-2*H,hours:12,si:0,gi:0,
+ return {schemaVersion:9,title:'低軌衛星任務',time:epoch,start:epoch-2*H,hours:12,si:0,gi:0,
  sats:[orbit('ISS (ZARYA)',421,51.64,42,147,false,0,.00061),orbit('FORMOSAT-5',720,98.28,-6,85,false,1,.0012),orbit('CubeSat-01',565,35,1,178,true,2,.002)],
  sites:[['桃園站',24.96,121.22,120],['東京站',35.68,139.69,40],['新加坡站',1.35,103.82,15]].map(([name,lat,lon,alt])=>({name,lat,lon,alt,min:10,visible:true})),
  rf:{freq:437,tx:30,gt:3,gr:12,loss:3,sensitivity:-115},layers:{orbit:true,track:false,foot:false,grid:false,light:true,labels:true,scale:true}}
@@ -270,4 +270,24 @@ function shadowWindows(s,start,end,opt={}){
  if(opt.legacy)return cylinderWindows(s,start,end)
  let w=lightWindows(s,start,end)
  return unionIntervals([...w.penumbra,...w.umbra])
+}
+
+function courseCase(k){
+ let m=demo(),t=k==='D'?Date.UTC(2024,5,21):Date.UTC(2024,0,1)
+ const fire={name:'FIREYE',visible:true,color:palette[0],model:'J2',frame:'MOD',h:700,e:0,i:98.19278,raan:100.15130,w:0,m:0,epoch:t,cone:k==='A'?40:60}
+ const groups={
+  A:[["Mt_St_Helens",46.2,-122.2,2550],["Shishaldin",54.76,-163.97,2860],["Mt_Cleveland",52.82,-169.94,1730],["Fourpeaked",58.77,-153.67,2100],["Kasatochi",52.18,-175.5,310],["South_Sister",44.1,-121.77,3160],["Lassen",40.49,-121.51,3190],["Mt_Hood",45.37,-121.69,3430],["Mt_Baker",48.78,-121.81,3290],["Mt_Rainier",46.85,-121.76,4390],["Mt_Adams",46.21,-121.49,3740],["Glacier_Peak",48.11,-121.11,3210],["Mt_Shasta",41.41,-122.19,4320],["Newberry",43.72,-121.23,2430],["Crater_Lake",42.93,-122.12,2490],["Redoubt",60.49,-152.74,3110],["Augustine",59.36,-153.43,1250],["Katmai",58.28,-154.96,2050],["Okmok",53.43,-168.13,1070],["Mauna_Loa",19.47,-155.6,4170]],
+  B:[['AGI_HQ',40.0416,-75.5983,100],['Fairbanks_ASF',64.86,-147.85,300]],
+  C:[['Hsinchu_GS',24.7961,120.9967,0]],D:[['Hsinchu_GS',24.7961,120.9967,0]]
+ }
+ let ab=k==='A'||k==='B'
+ m.sites=groups[k].map(([name,lat,lon,alt])=>({name,lat,lon,alt,min:k==='A'?0:5,visible:true}))
+ m.sats=[ab?fire:k==='C'?tle('ISS · 課程模擬','1 25544U 98067A   24001.50000000  .00016717  00000-0  10270-3 0  9009','2 25544  51.6416  21.0000 0007000  90.0000 270.0000 15.50000000    04',palette[0]):{...fire,name:'Sunlight',model:'TwoBody',frame:'J2000',h:600,i:97.79,raan:115.58}]
+ return {...m,start:t,time:t,hours:ab?168:k==='C'?24:6,title:'STK 驗證 '+k,preciseLight:k==='D',accessOptions:{ids:m.sites.map((_,i)=>i),useCone:ab,multi:ab}}
+}
+
+function migrate9(m){
+ if(m.schemaVersion==null||m.schemaVersion===8)m.schemaVersion=9
+ if(m.schemaVersion!==9)throw Error('任務格式版本不支援')
+ return m
 }
