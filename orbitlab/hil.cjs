@@ -16,11 +16,12 @@ function monitor(){
   // Read-only protocol. End on incoming client data, including a close frame.
   s.on('data',()=>s.end())
  })
+ server.on('error',e=>console.error('WebSocket offline, continuing local simulation:',e.code))
  server.listen(8765,'127.0.0.1',()=>console.log('ws://127.0.0.1:8765/'+token))
  return {send(data){
   let b=Buffer.from(JSON.stringify(data)),header=b.length<126?[129,b.length]:[129,126,b.length>>8,b.length&255]
   for(let s of sockets)if(!s.writableNeedDrain)s.write(Buffer.concat([Buffer.from(header),b]))
- },close(){for(let s of sockets)s.destroy();server.close()}}
+ },close(){for(let s of sockets)s.destroy();if(server.listening)server.close()}}
 }
 function usb(device){
  let proc=spawn('python3',['-u',__dirname+'/usb.py',device],{stdio:['pipe','pipe','inherit']})
