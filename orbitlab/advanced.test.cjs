@@ -31,3 +31,12 @@ assert.equal(schedule5(m,{...p5,terrain:90},t,t+DAY).slots.length,0)
 let pass=plan.visits.find(v=>v.track.length>10);assert(pass.track[0].dop>pass.track.at(-1).dop)
 console.log('V5 handover and masking OK',plan.slots.length)
 `)
+script(6)
+run(`
+const p6=labCfg(6,m),mb6=lens6(p6).mb
+let cases=[{t:1000},{t:1200}],result=storage6(cases,[{start:0,end:3000,mb:mb6*3}],p6)
+assert(Math.abs(cases[0].done-2000)<1e-6);assert(result.used<1e-6)
+assert.equal(ray6([R+500,0,0],[-1,0,0]),500)
+let captures=shots6(m,{...p6,sun:-90,max:75},g);assert(captures.length>0)
+console.log('V6 camera, storage and timed downlink OK',captures.length)
+`)
