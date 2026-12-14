@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OrbitLab · 軌道任務分析</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 44 44" width="39" height="39" fill="none" stroke="currentColor"><circle cx="22" cy="22" r="13" stroke-width="3.2"/><ellipse cx="22" cy="22" rx="22" ry="7.3" stroke-width="2.1" transform="rotate(-36 22 22)" stroke="#0b111b" style="stroke-width:5"/><ellipse cx="22" cy="22" rx="22" ry="7.3" stroke-width="2.1" transform="rotate(-36 22 22)"/><circle cx="35.5" cy="9" r="3.1" fill="currentColor"/></svg>OrbitLab</div>
+ <button data-act="mission" id="project"><i data-i="folder"></i><span id="name"></span><i data-i="chevron-down"></i></button>
+ <nav id="tabs"></nav>
+ <div class="headerTools"><button data-act="save" class="raised" title="儲存與匯出"><i data-i="save"></i><span>儲存</span></button><button data-act="help" title="操作說明"><i data-i="circle-question-mark"></i></button></div>
+</header>
+<main>
+ <div id="shade" data-act="sidebar"></div>
+ <aside>
+  <div class="sectionTitle">任務物件<button class="add" data-act="add" title="新增物件"><i data-i="plus"></i></button></div>
+  <label class="search"><i data-i="search"></i><input type="search" placeholder="搜尋物件" id="search" aria-label="搜尋物件"></label>
+  <div id="tree"></div>
+  <div class="layers"><button data-act="layerMenu" class="sectionTitle"><i data-i="layers"></i>圖層控制<i data-i="chevron-down"></i></button><div id="layers"></div></div>
+ </aside>
+ <section id="stage">
+  <canvas id="stars"></canvas><canvas id="planet"></canvas><canvas id="scene"></canvas>
+  <div class="topTools"><button class="tool" data-act="sidebar" title="切換物件清單"><i data-i="panel-left"></i></button><div class="group" id="views"><button data-act="3d" class="on"><i data-i="globe"></i>3D 地球</button><button data-act="2d"><i data-i="map"></i>2D 地圖</button></div></div>
+  <div id="inspect" class="glass"></div>
+  <button id="restore" class="tool" data-act="restore" title="物件資訊"><i data-i="info"></i></button>
+  <div id="axis"><svg width="74" height="70" viewBox="0 0 74 70"><g fill="none" stroke-width="1.8" stroke-linecap="round"><path stroke="#70adff" d="M30 40V15"/><path stroke="#ef7b87" d="M30 40l24 12"/><path stroke="#58dbac" d="M30 40L12 51"/></g><circle cx="30" cy="40" r="3" fill="white"/><text x="26" y="11" fill="#70adff">Z</text><text x="56" y="59" fill="#ef7b87">X</text><text x="2" y="60" fill="#58dbac">Y</text></svg></div>
+  <div id="scaleLabel"></div>
+  <div id="camera"><div class="group"><button data-act="zoomIn" title="放大"><i data-i="plus"></i></button><button data-act="zoomOut" title="縮小"><i data-i="minus"></i></button></div><button data-act="resetView" class="tool" title="重設視角"><i data-i="locate-fixed"></i></button><button data-act="full" class="tool" title="展開視圖"><i data-i="maximize"></i></button></div>
+ </section>
+</main>
+<footer>
+ <div class="transport">
+ <button id="clock" data-act="time"><i data-i="calendar-days"></i><span id="date"></span><b id="time"></b><small>UTC</small></button>
+ <div class="playback"><button data-act="start" title="回起點"><i data-i="skip-back"></i></button><button data-act="back" title="倒退一分鐘"><i data-i="rewind"></i></button><button id="play" data-act="play" title="播放或暫停"><i data-i="play"></i></button><button data-act="next" title="前進一分鐘"><i data-i="fast-forward"></i></button><button data-act="end" title="到終點"><i data-i="skip-forward"></i></button><select id="speed" aria-label="播放倍率"><option>1×</option><option>5×</option><option>10×</option><option>30×</option><option selected>60×</option><option>120×</option><option>300×</option><option>600×</option><option>1800×</option></select></div>
+ <div class="timeTools"><button data-act="now" class="raised" id="now"><i data-i="clock-3"></i>現在</button><button data-act="time" title="設定時間軸"><i data-i="settings"></i></button></div>
+ </div>
+ <div id="timeline"><div id="ticks"></div><div id="windows"></div><div id="progress"></div><input id="scrub" aria-label="模擬時間軸" type="range" min="0" max="100000" step="1"></div>
+</footer>
+<dialog id="modal"></dialog><input type="file" hidden id="upload" accept=".json,.txt,.tle"><div role="status" id="toast"></div>
+<script src="satellite.min.js"></script><script src="icons.js"></script><script src="engine.js"></script><script src="render.js"></script><script src="app.js"></script></body></html>
