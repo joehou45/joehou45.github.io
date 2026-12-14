@@ -90,3 +90,7 @@ print(analyze("power", days=1)["packs"])
 ## V10 · rigid body ADCS and magnetic control
 
 B4 使用 IAGA IGRF-14（doi:10.5281/zenodo.14012302）2024 年內插係數，固定地球相位、5 s 場網格，1 s RK4，W08 單位磁場 B-dot。高增益下末速對運算順序敏感，依課程以步長乘 1/6。獨立 PD 模擬與任務用理想指向分開。
+
+## V11 · face solar power and seven node thermal network
+
+B5 全年天頂翼，B6 1U 七節點熱網路。耦合模式讀取 V9 設定，套用 V10 理想姿態，輸入兩欄無表頭 CSV，第一欄遞增。OCV(SOC %, V) 為診斷值，MPPT(W, %) 影響實際充電。可控制相機、通訊負載與電源軌效率。

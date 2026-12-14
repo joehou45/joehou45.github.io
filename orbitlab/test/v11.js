@@ -1,0 +1,8 @@
+let p=labCfg(11,demo()),a=annual11(p),b=thermal11(p)
+console.log('B5–6',a.min,a.mean,a.range,b.min,b.max)
+assert(Math.abs(a.min-13.55)<.1&&Math.abs(a.mean-14.54)<.1&&a.range[0]>=.62&&a.range[1]<=.67)
+assert(Math.abs(b.min+19)<2&&Math.abs(b.max-20.4)<2)
+assert.equal(interp11(parse11('0,3\n100,4','ocv'),50),3.5)
+assert.throws(()=>parse11('0,3\n0,4','ocv'))
+let m=demo(),r=jobs9[11](m,{...p,study:2,cam:0})
+assert(r.channels.core.every(Number.isFinite)&&!r.channels.image.some(Boolean)&&Math.abs(r.balance)<1e-9)
