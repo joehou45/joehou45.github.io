@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id)
 const globe=$('planet'),sky=$('stars'),screenCanvas=$('scene'),ctx=screenCanvas.getContext('2d')
 const cam={lon:118,lat:19,zoom:1,flat:false},home=()=>Object.assign(cam,{lon:118,lat:19,zoom:1})
+const inWorld=()=>typeof world!=="undefined"&&world.on
 let W,Ht,px,radius,cx,cy,mapW,pick=[],texture=null,lastPlanet='',drag=null,dirty=true
 const texSrc=['earth.jpg','night.jpg','cloud.png']
 const texImg=texSrc.map(url=>{let img=new Image;img.src=url;return img})
@@ -25,7 +26,7 @@ function resizeScene(){
 }
 function geometry(){
  let small=innerWidth<=735,card=$('inspect').offsetWidth&&W>610?$('inspect').offsetWidth+10:0
- cx=(W-card*.86)/2;cy=small&&!document.body.classList.contains('hideInfo')&&!document.body.classList.contains('full')?Ht*.438:Ht*.508
+ cx=(W-card*.86)/2;cy=small&&!inWorld()&&!document.body.classList.contains('hideInfo')&&!document.body.classList.contains('full')?Ht*.438:Ht*.508
  radius=Math.min((W-card*.8)*(small?.35:.345),Ht*(small?.319:.392))*cam.zoom
  mapW=Math.min(W-card-24,Ht*1.8)*cam.zoom
  if(cam.flat)cx=(W-card)/2
@@ -37,7 +38,7 @@ function project(lon,lat,k=1){
 }
 const raster=document.createElement('canvas')
 function earth(){
- let light=mission.layers.light,solar=sun(mission.time),key=[cx,cy,radius,cam.lon,cam.lat,cam.flat,texture?1:0,light,light?Math.floor(mission.time/90000):0,!!drag].join()
+ let light=mission.layers.light,solar=sun(inWorld()?Date.now():mission.time),key=[cx,cy,radius,cam.lon,cam.lat,cam.flat,texture?1:0,light,light?Math.floor((inWorld()?Date.now():mission.time)/90000):0,!!drag].join()
  if(lastPlanet===key)return
  lastPlanet=key
  const g=globe.getContext('2d');g.clearRect(0,0,W,Ht)
@@ -95,7 +96,7 @@ function contour(q,angle,color){
  ctx.beginPath();for(let p of pts)ctx.lineTo(p.x,p.y);ctx.fillStyle=color+'25';ctx.fill()}
 }
 const trackCache=new WeakMap()
-function curve(s,t,track){
+function curve(s,t,track,actual=false){
  let row=trackCache.get(s)||{},key=track?'track':'orb',cache=row[key]
  if(!cache||Math.abs(cache.time-t)>(track?25000:120000)){
   let p=period(s),pts=sample(320,f=>{
@@ -106,7 +107,7 @@ function curve(s,t,track){
   cache=row[key]={time:t,pts};trackCache.set(s,row)
  }
  let angle=track?0:gmst(t)/D
- return cache.pts.map(([lon,lat,k])=>project(lon-angle,lat,1+(k-1)*(mission.layers.scale?4:1)))
+ return cache.pts.map(([lon,lat,k])=>project(lon-angle,lat,1+(k-1)*(!actual&&mission.layers.scale?4:1)))
 }
 let boxes=[]
 function marker(p,obj,kind,i,active){
@@ -134,6 +135,7 @@ function marker(p,obj,kind,i,active){
 }
 function render(){
  geometry();earth();ctx.clearRect(0,0,W,Ht);pick=[];boxes=[]
+ if(inWorld()){drawWorld();dirty=false;return}
  let {time:t,layers:L}=mission,items=[]
  if(L.grid){
  for(let a=-75;a<=75;a+=15)path(sample(180,f=>project(f*360-180,a)),'#b6dafa50',.75)
@@ -155,7 +157,11 @@ function render(){
  dirty=false
 }
 function zoom(v){cam.zoom=clamp(cam.zoom*v,.105,5);dirty=true}
-function hit(e){let r=screenCanvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return pick.find(p=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h)}
+function hit(e){let r=screenCanvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(inWorld()){
+ let best,min=100
+ for(let p of pick){let d=(p.x+5-x)**2+(p.y+5-y)**2;if(d<min){min=d;best=p}}
+ return best
+ }return pick.find(p=>x>=p.x&&x<=p.x+p.w&&y>=p.y&&y<=p.y+p.h)}
 const touches=new Map()
 screenCanvas.onpointerdown=e=>{screenCanvas.setPointerCapture(e.pointerId);touches.set(e.pointerId,e);drag={x:e.clientX,y:e.clientY,lon:cam.lon,lat:cam.lat,p:hit(e),moved:false}}
 screenCanvas.onpointermove=e=>{
@@ -165,6 +171,6 @@ screenCanvas.onpointermove=e=>{
  let x=e.clientX-drag.x,y=e.clientY-drag.y;if(hypot(x,y)>3)drag.moved=true
  if(drag.moved&&!drag.dist){cam.lon=wrap(drag.lon-x*(cam.flat?360/mapW:62/radius));if(!cam.flat)cam.lat=clamp(drag.lat+y*62/radius,-89.9,89.9);dirty=true}
 }
-screenCanvas.onpointerup=screenCanvas.onpointercancel=e=>{touches.delete(e.pointerId);if(drag&&!drag.moved&&drag.p)selectObject(drag.p.kind,drag.p.i,false);drag=null;dirty=true}
+screenCanvas.onpointerup=screenCanvas.onpointercancel=e=>{touches.delete(e.pointerId);if(drag&&!drag.moved&&drag.p){if(drag.p.kind==="world")selectWorld(drag.p.i);else selectObject(drag.p.kind,drag.p.i,false)};drag=null;dirty=true}
 screenCanvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))};screenCanvas.ondblclick=()=>zoom(1.3)
 

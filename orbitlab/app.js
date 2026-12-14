@@ -130,7 +130,7 @@ function validate(m){
  if(s.frame!=null&&!['J2000','MOD'].includes(s.frame))throw Error('根數座標系錯誤')
  if(s.eps!==undefined)epsCheck(s.eps)
  if(s.model==='SGP4'){
-  let meta=s.auto===true&&['CelesTrak','AMSAT','內建'].includes(s.source)?{auto:true,source:s.source}:{}
+  let meta=s.auto===true&&['CelesTrak','AMSAT','內建'].includes(s.source)?{auto:true,source:s.source,...(s.world===true?{world:true}:{})}:{}
   s=m.sats[i]={...tle(s.name,s.a,s.b,s.color),cone:s.cone,visible:s.visible,...meta,...(s.eps?{eps:s.eps}:{})}
  }else if(s.auto)throw Error('自訂軌道不能自動同步')
  else if(!valid(s.h,120,80000)||!valid(s.e,0,.9)||(s.h+R)*(1-s.e)<R+120||!valid(s.i,0,180)||![s.raan,s.m,s.w,s.epoch].every(Number.isFinite))throw Error('請檢查軌道參數，近地點至少需 120 km')
@@ -152,7 +152,7 @@ function csv(name,data){
 }
 function menu(title,items){show(title,items.map(([act,name,i])=>btn(act,name,i,'item')).join(''))}
 function pickers(withSite=true){
- return '<div class="selectors">'+select('si',mission.sats.map((s,i)=>[i,s.name]),mission.si)+(withSite?select('gi',mission.sites.map((s,i)=>[i,s.name]),mission.gi):'')+btn('time',mission.hours+' h','calendar-days','secondary')+'</div><div class="sub" style="margin-top:10px">'+stamp(mission.start)+' – '+stamp(endTime())+' UTC'+(withSite?' · 最低仰角 '+site().min+'°':'')+'</div>'
+ return '<div class="selectors">'+select('si',mission.sats.map((s,i)=>[i,s.name+(s.model==='SGP4'?' · TLE':' · 模擬')]),mission.si)+(withSite?select('gi',mission.sites.map((s,i)=>[i,s.name]),mission.gi):'')+btn('time',mission.hours+' h','calendar-days','secondary')+btn('world','全球目錄','globe','secondary')+'</div><div class="sub" style="margin-top:10px">'+stamp(mission.start)+' – '+stamp(endTime())+' UTC'+(withSite?' · 最低仰角 '+site().min+'°':'')+'</div>'
 }
 function table(header,rows,act='',selected=-1){
  return '<div class="scroll"><table><thead><tr>'+header.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr '+(act?'data-act="'+act+'" data-key="'+i+'"':'')+' class="'+(i===selected?'chosen':'')+'">'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
@@ -251,7 +251,7 @@ function report(mode='ephem'){
  show('任務報表',pickers(mode==='ephem')+'<div class="tabs" style="margin:16px 0">'+[['ephem','星曆'],['sites','地面站比較'],['near','星間最近距離'],['eclipse','日照與地影']].map(([k,n])=>btn('report',n,'',mode===k?'on':'',k)).join('')+'</div>'+out+'<div class="actions">'+btn('csv','匯出完整 CSV','download','primary')+'</div>',true)
 }
 function help(){
- show('使用 OrbitLab · V16',aboutChecks()+'<p>衛星追蹤使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
+ show('使用 OrbitLab · V17',aboutChecks()+'<p>衛星追蹤使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
 }
 function loadLocal(){
  let data=localStorage.getItem('orbitlab-v1')
@@ -308,6 +308,7 @@ $('tabs').innerHTML=[['view','軌道視圖','orbit'],['access','通聯分析','r
 actions.view=()=>{if(modal.open)modal.close();home();cam.flat=false;switchMap(false)}
 document.addEventListener('click',async e=>{
  let node=e.target.closest('[data-act]');if(!node)return
+ if(inWorld()&&node.closest('header'))toggleWorld()
  try{await actions[node.dataset.act](node.dataset.key)}catch(err){error(err.message)}
 })
 modal.onsubmit=e=>{e.preventDefault();try{handler(Object.fromEntries(new FormData(e.target)))}catch(err){error(err.message)}}
@@ -338,6 +339,7 @@ $('upload').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.siz
 $('search').oninput=tree;$('scrub').oninput=e=>setTime(mission.start+e.target.value/1e5*mission.hours*H)
 $('speed').onchange=()=>{live=false;$('now').style.color=''}
 document.addEventListener('keydown',e=>{if(modal.open||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(e.target.tagName))return
+ if(inWorld()){if(e.key==='Escape')toggleWorld();return}
  let k={Space:'play',ArrowLeft:'back',ArrowRight:'next'}[e.code];if(k){e.preventDefault();actions[k]()}if(e.key==='Escape')body.classList.remove('full')})
 let then=performance.now(),lastInfo=0
 function loop(now){
@@ -376,7 +378,7 @@ actions.walker=walker
 
 // Fixed educational cases are kept separate from live NORAD objects.
 function aboutChecks(){
- return versionNotes()+'<h3>模型與驗證</h3><p>OrbitLab · joehou45 專案。專案本體未另列開源授權。第三方授權見下方。TLE 使用 SGP4，自訂軌道使用二體或 J2 長期項。J2000 以 IAU-76 歲差轉到曆元平赤道，忽略章動、極移與 UT1 修正。地球自轉採 GMST。</p><p>太陽位置採低精度公式。預設電力模擬與地影報表沿用圓柱，任務工程電熱預設球形視盤。勾選錐形地影後兩者以 WGS84 扁率近似，半影發電量乘以可見日盤比例。僅限全日照的通聯篩選一律使用新模型。</p><h3>與課程 STK 13.1.0 參考結果比較</h3>'+table(['算例','STK','OrbitLab','差異'],[
+ return '<h3>V17 · 全球追蹤</h3><p>全球追蹤依現在 UTC 每兩秒用 SGP4 推算，開啟自動更新時每六小時檢查公開軌道。選取光點或搜尋衛星後可加入目前任務。任務選單僅列已加入的衛星，最多 60 顆。碎片選集含風雲一號 C、銥星 33 和 Cosmos 2251。僅納入有效 TLE，無即時硬體遙測。</p>'+versionNotes()+'<h3>模型與驗證</h3><p>OrbitLab · joehou45 專案。專案本體未另列開源授權。第三方授權見下方。TLE 使用 SGP4，自訂軌道使用二體或 J2 長期項。J2000 以 IAU-76 歲差轉到曆元平赤道，忽略章動、極移與 UT1 修正。地球自轉採 GMST。</p><p>太陽位置採低精度公式。預設電力模擬與地影報表沿用圓柱，任務工程電熱預設球形視盤。勾選錐形地影後兩者以 WGS84 扁率近似，半影發電量乘以可見日盤比例。僅限全日照的通聯篩選一律使用新模型。</p><h3>與課程 STK 13.1.0 參考結果比較</h3>'+table(['算例','STK','OrbitLab','差異'],[
   ['A · 成像','41 段 / 138.1 min','41 段 / 138.0738 min','−0.0262 min'],
   ['B · 下傳','69 段 / 410.9 min','69 段 / 410.9078 min','+0.0078 min'],
   ['C · ISS 新竹','4 段','4 段','邊界最大 0.737 s'],

@@ -29,7 +29,7 @@ function elem(id){return {addEventListener:noop,value:'',setAttribute:noop,style
 let nodes={},document={body:elem(),querySelectorAll:()=>[],createElement:elem,getElementById:id=>nodes[id]??=elem(id),addEventListener:noop}
 let context=vm.createContext({document,setTimeout:noop,clearTimeout:noop,window:{devicePixelRatio:1},innerWidth:1366,performance,requestAnimationFrame:noop,ResizeObserver:class{observe(){}},Image:class{decode(){return new Promise(noop)}},structuredClone,console,assert,a,b})
 let run=code=>vm.runInContext(code,context)
-for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js','v3.js','v4.js','v5.js','v6.js','v7.js','v8.js','v9.js','v10.js','v11.js','v12.js','v13.js','v14.js','v15.js','v16.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
+for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js','v3.js','v4.js','v5.js','v6.js','v7.js','v8.js','v9.js','v10.js','v11.js','v12.js','v13.js','v14.js','v15.js','v16.js','world.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
 run(`
 assert(sat().auto);assert.equal(sat().model,'SGP4')
 assert.equal(catalog.size,8);assert.equal(norad(sat()),'25544')
@@ -91,7 +91,7 @@ run(`
  assert.throws(()=>epsCheck({...epsBase,charge:0}))
  epsDisplay();assert(modal.innerHTML.includes('電池 SOC'));powerRead(f);assert.equal(powerTime,f)
  actions.epsJump();assert.equal(mission.time,f)
- console.log('OrbitLab V16: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
+ console.log('OrbitLab V17: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
 }
 `)
 const fixture=run('bundledTLE')
@@ -134,5 +134,28 @@ run(`
  assert(detail.stepSeconds<60&&detail.frames>60)
  assert(detail.maxGap<=60.00001)
  console.log('Course UI, penumbra energy, angle conversion, adaptive fleet sampling OK')
+}
+`)
+
+run(`
+{
+ let before=mission
+ world.rows=worldRows({active:bundledTLE})
+ let now=world.rows[0].epoch
+ world.time=now;world.on=true
+ world.pts=worldPositions(world.rows.map(x=>catalogRecord(x,'CelesTrak')),now)
+ $('worldQuery').value='25544'
+ filterWorld();assert.equal(world.ids.length,1)
+ let i=world.ids[0]
+ selectWorld(i);render();assert($('worldDetails').innerHTML.includes('25544'))
+ assert.equal(mission,before)
+ let added=worldMission(before,world.rows[i],now)
+ added.start=added.time=now
+ let reopened=validate(JSON.parse(JSON.stringify(added)))
+ assert(reopened.sats.at(-1).world&&reopened.sats.at(-1).auto)
+ assert.equal(reopened.sats.length,before.sats.length+1)
+ assert.throws(()=>worldMission({...before,sats:Array(60).fill(before.sats[0])},world.rows[i],now))
+ world.on=false;refresh()
+ console.log('V17 scene, search, mission limit and saved tracker validation passed')
 }
 `)

@@ -80,3 +80,48 @@ dialog.engineering{width:min(1140px,96vw)}
 #accessOutput[hidden]{display:none}
 #accessOutput .actions{flex-wrap:wrap}
 
+
+/* V17 global catalogue */
+body:not(.worldMode) :is(#worldAside,#worldHUD,#worldDetails),.worldMode :is(#missionAside,#inspect,#restore,#axis,#scaleLabel,footer,.labOpen){display:none!important}
+#worldSwitch{width:auto;padding:0 12px;color:#9ecbff;font-weight:600;white-space:nowrap}
+.worldMode #worldSwitch{background:#163f40;color:var(--mint);border-color:#258781}
+#worldAside{width:clamp(288px,22vw,350px);font-size:14px;padding-bottom:12px}
+#worldAside>*{flex:none}
+#worldAside .row,#worldDetails .row{gap:6px;justify-content:flex-start}
+#worldAside .row{margin-top:10px}
+#worldAside b,#worldDetails strong{margin-right:auto}
+#worldAside small,#worldDetails small,#worldNav,#worldHUD{color:#9bafc6;font-size:12px;line-height:1.55}
+#worldTotal,#worldCount{font-family:var(--mono);color:var(--mint)}
+#worldAside button{padding:4px 7px;color:#b3cde9;font-size:13px}
+#worldAside button:hover,#worldList .selected{background:#182f47;color:#fff}
+#worldFilters{display:grid;grid-template-columns:1fr 1fr;column-gap:9px;padding:6px 0}
+#worldFilters label{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;height:26px;white-space:nowrap}
+#worldFilters small{margin-left:auto;font-size:11px}
+#worldFilters input{accent-color:var(--group);margin:0;width:13px;height:13px}
+#worldNav{display:flex;align-items:center;justify-content:center;gap:8px;min-height:31px;border-block:1px solid var(--line)}
+#worldAside #worldList{overflow:auto;flex:1 0 120px;margin:6px -5px}
+#worldList button{display:flex;align-items:center;width:100%;gap:7px;min-height:33px;text-align:left}
+#worldList span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#worldList i{width:7px;height:7px;border-radius:50%}
+#worldHUD,#worldDetails{position:absolute;background:#0b1524ee}
+#worldHUD{bottom:21px;left:20px;padding:9px 12px;pointer-events:none}
+#worldUTC{margin-left:9px;font-family:var(--mono)}
+#worldDetails{width:236px;right:16px;top:18px;padding:12px 14px}
+#worldDetails strong{overflow-wrap:anywhere}
+#worldDetails p{font:13px/1.7 var(--mono);margin:7px 0}
+#worldDetails .primary{width:100%;margin-top:10px}
+#worldDetails button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:1080px){#worldDetails{top:70px}.topTools{gap:5px}#worldSwitch{padding:0 6px;font-size:13px}}
+@media(max-width:960px){#worldAside{width:min(315px,92vw)}}
+@media(max-width:735px){
+ #worldSwitch{font-size:12px;padding:0 5px}
+ #worldDetails{top:auto;bottom:64px;left:10px;right:auto;width:min(235px,calc(100% - 75px))}
+ .worldMode #camera{bottom:10px;right:8px}
+ #worldHUD{left:8px;bottom:10px;padding:5px 8px;font-size:11px}
+ #worldUTC{display:block;margin-left:0}
+ .worldMode .topTools button[data-act=sidebar]{width:auto;padding:0 9px}
+ .worldMode .topTools button[data-act=sidebar]::after{content:'目錄';font-size:12px}
+}
+@media(max-width:410px){.topTools .group button svg{display:none}.topTools{gap:3px}.topTools .tool{padding:0 3px}}
+
+body:not(.worldMode) #worldFit{display:none} .worldMode #worldFit{font:11px var(--mono);padding:0 3px;color:var(--mint)} @media(max-width:1080px) and (min-width:736px){#inspect{top:68px}}

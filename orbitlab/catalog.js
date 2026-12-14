@@ -14,8 +14,8 @@ function catalogRecord(s,source){
  if(![x.i,x.h,x.e,x.raan,x.w,x.m,x.epoch].every(Number.isFinite)||x.epoch>Date.now()+2*DAY||x.i<0||x.i>180||x.h<100)throw Error('軌道超出範圍')
  return {...x,source,auto:true}
 }
-function parseFeed(raw,source){
- if(typeof raw!=='string'||raw.length>2000000)return []
+function parseFeed(raw,source,maxBytes=2000000){
+ if(typeof raw!=='string'||raw.length>maxBytes)return []
  let lines=raw.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean),out=[]
  for(let j=1;j<lines.length-1;j++){
   if(!lines[j].startsWith('1 ')||!lines[j+1].startsWith('2 '))continue
@@ -79,6 +79,7 @@ async function fetchFeed(url,source){
 }
 async function syncCatalog(manual=false){
  if(checking||!manual&&!syncOn)return
+ if(typeof syncTrackedWorld==="function")syncTrackedWorld(manual)
  checking=true;feedBadge()
  try{
   let runs=await Promise.allSettled(feedGroups.map(k=>fetchFeed(feedRoot+k+'.tle','CelesTrak')))
@@ -98,7 +99,7 @@ async function syncCatalog(manual=false){
 function feedBadge(){
  let el=$('feedBadge');if(!el)return
  let stale=mission.sats.some(s=>s.auto&&Math.abs(Date.now()-s.epoch)>7*DAY)
- el.innerHTML=icon('refresh-cw')+'<span>衛星資料</span><small>'+ (checking?'同步中':!syncOn?'手動':stale?'有過期':feedStatus.includes('失敗')?'離線':catalog.size+' 顆')+'</small>'
+ el.innerHTML=icon('refresh-cw')+'<span>常用衛星</span><small>'+ (checking?'同步中':!syncOn?'手動':stale?'有過期':feedStatus.includes('失敗')?'離線':catalog.size+' 顆')+'</small>'
  el.title=feedStatus+' · '+(lastCheck?stamp(lastCheck)+' UTC':'尚未連線')
  el.classList.toggle('stale',stale||feedStatus.includes('失敗'))
 }
@@ -117,7 +118,7 @@ function displayCatalog(){
  }).join('')||'<p>查無符合的衛星，可改用 TLE 匯入。</p>'
 }
 function showCatalog(){
- show('衛星資料 · TLE','<div class="selectors"><label class="search" style="flex:1;min-width:165px">'+icon('search')+'<input id="feedSearch" type="search" placeholder="衛星名稱或 NORAD 編號"></label>'+btn('syncNow','立即更新','refresh-cw','secondary')+btn('autoSync',syncOn?'自動更新已開':'自動更新已停',syncOn?'check':'clock','secondary')+'</div><div id="syncText"></div><div id="feedList"></div><p class="sub">開啟時與使用期間每 6 小時檢查 CelesTrak（Satvisor 鏡像），部分失敗時改讀 Orbit 的 AMSAT 快照。只套用較新的同編號資料，模擬時間距新曆元超過 7 天時保留歷史軌道。加入新衛星會把時間移至現在。手動匯入的 TLE 保持固定。</p>'+btn('tle','手動匯入 TLE','upload','secondary'),true)
+ show('常用衛星 · TLE',btn('world','瀏覽全球衛星目錄','globe','secondary')+'<div class="selectors"><label class="search" style="flex:1;min-width:165px">'+icon('search')+'<input id="feedSearch" type="search" placeholder="衛星名稱或 NORAD 編號"></label>'+btn('syncNow','立即更新','refresh-cw','secondary')+btn('autoSync',syncOn?'自動更新已開':'自動更新已停',syncOn?'check':'clock','secondary')+'</div><div id="syncText"></div><div id="feedList"></div><p class="sub">開啟時與使用期間每 6 小時檢查 CelesTrak（Satvisor 鏡像），部分失敗時改讀 Orbit 的 AMSAT 快照。只套用較新的同編號資料，模擬時間距新曆元超過 7 天時保留歷史軌道。加入新衛星會把時間移至現在。手動匯入的 TLE 保持固定。</p>'+btn('tle','手動匯入 TLE','upload','secondary'),true)
  $('feedSearch').oninput=displayCatalog;displayCatalog()
 }
 function trackReal(id){
