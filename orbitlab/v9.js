@@ -1,6 +1,14 @@
 'use strict'
 const jobs9={},hooks9={},notes9=['V9 · 7 天 FIREYE 課程預算與實際傳輸分列。B1 每日 0.740 / 3.962 GB，B2 峰值 1.250 GB、掃描上限 29 Mbps，B3 窗口負載 7.208 W。舊版電力另有相容模式。']
-function versionNotes(){return notes9.map(s=>'<p>'+esc(s)+'</p>').join('')}
+// Snapshot of the course fixture runs. Rows are also checked by Node tests.
+const reference25=[
+ ['B1 GB/day',[.74,3.96],[.739681,3.962325]],['B2 GB · Mbps',[1.249,29],[1.250,29]],
+ ['B3 W',[7.21],[7.207683]],['B4 %',[80.3,99.1],[81.9089,98.4009]],
+ ['B5 W',[13.55,14.54],[13.54239,14.53907]],['B6 °C',[-19,20.4],[-19.05043,20.43692]],
+ ['B7 m/s · g',[232.4,1611,455,80],[232.35951,1611.293,454.856,79.765]],
+ ['B8 dB',[12.64],[12.63542]],['B9 h',[13.83,1.53],[14.02251,1.56266]],['B10 m/s · kg',[10043,2659],[10043.108,2659.322]]
+]
+function versionNotes(){return '<h3>課程驗收 · 固定情境測試紀錄</h3>'+table(['項目','課程參考','模擬結果','差值'],reference25.map(([k,a,b])=>[k,a.join(' / '),b.join(' / '),b.map((v,i)=>+(v-a[i]).toFixed(6)).join(' / ')]))+notes9.map(s=>'<p>'+esc(s)+'</p>').join('')}
 function fire9(){
  let a=courseCase('A'),b=courseCase('B')
  a.sats[0].size='6U'
@@ -128,7 +136,7 @@ function* clock9(m,p,ev,progress=()=>{}){
  }
  for(let k in c)c[k]=c[k].subarray(0,n)
  return {channels:c,start:a,end:b,log,budget,peak,overflow,sentGB:sent/8000,actualW:energy/m.hours,waste,short,charge,draw,
-  balance:(wh-init-charge+draw+waste-short)/Math.max(1,charge,draw),mass:initial+made-sent-overflow-stored}
+  balance:(wh-init-charge+draw+waste-short)/Math.max(1,charge,draw),mass:initial+made-sent-overflow-stored,dataError:Math.abs(initial+made-sent-overflow-stored)/Math.max(1,initial+made)}
 }
 const params9={profile:['情境',0,['FIREYE 七天','目前任務','舊電力相容']],dt:['步長 s',10,1,60],full:['發射機',0,['傳完即停','全窗口預算']],sunOnly:['拍攝條件',0,['不限日照','衛星全日照']],icone:['成像半角 °',40,.1,90],dcone:['下傳半角 °',60,.1,90],gb:['容量 GB',5,.001,5000],fill:['初始存量 %',25,0,100],img:['成像 Mbps',5,.01,5000],rate:['下傳 Mbps',10,.01,5000],eff:['鏈路效率 %',90,1,100],drop:['滿載處理',0,['暫停拍攝','丟棄超量']],bus:['匯流排 W',3,0,500],adcs:['ADCS W',3.5,0,500],camera:['相機 W',10,0,500],radio:['下傳 W',14,0,500],wh:['電池 Wh',80,.1,1e5],initial:['初始電量 %',85,0,100],low:['安全模式 %',30,0,99],high:['恢復 %',50,1,100],panel:['面板',0,['天頂','追日','四側']],area:['面積 cm²',1200,0,50000],cell:['電池片效率 %',28,0,100],mppt:['MPPT %',95,1,100],charge:['充電效率 %',94,1,100],discharge:['放電效率 %',92,1,100],detumble:['起始消旋 s',0,0,86400],dwell:['模式停留 s',0,0,3600],imgDwell:['攝影重啟間隔 s',0,0,3600],txDwell:['通訊停留 s',0,0,3600]}
 jobs9[9]=(m,p,progress)=>simulate9(p.profile?m:fire9(),p,null,progress)

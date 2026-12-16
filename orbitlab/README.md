@@ -1,4 +1,4 @@
-# OrbitLab V24 軌道任務分析
+# OrbitLab V25 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -166,3 +166,7 @@ V11 七節點預設依全節點極值差小於 0.05 °C 判定收斂，最多 50
 ## V24 · mission-driven ADCS, annual power and vehicle settings
 
 V10、V11、V13 可選課程或目前任務。姿態與年發電採近圓軌道近似，使用高度、傾角、升交點、初始相位與曆元，非逐時 SGP4，IGRF 仍用課程固定地球與係數。熱分析使用任務高度與手動 β。課程 B6 固定 1U 與 600 km。主慣量為三個 kg·m² 對角元素。ADCS 的 rates 單位 °/s，torque 為 N·m，wheel 為 N·m·s，kp、kd 為 PD 增益，max、gain 可覆寫面板。V13 任務模式以衛星高度作為終點，載具參數含上級。
+
+## V25 · unified validation and course error table
+
+node test/validate.js 執行 A–D 與 test/run.cjs 的 B1–B10、決定性、守恆與單調性測試。core.cjs 提供 Node 無 DOM 的數值函式入口，HIL 共用此入口。操作說明列出固定案例實測快照，差值為結果減參考。B-dot 比較未飽和下首次降至 1 °/s 的時間，取樣 50 秒，達標後的殘餘速率可能隨相位振盪。

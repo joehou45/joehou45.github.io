@@ -71,3 +71,5 @@ check('Narrow sensor and orbital angles',()=>{
 })
 if(!process.exitCode)console.log('All interval, export, eclipse and sampling checks passed')
 
+// Include B1–B10, regression checks, worker scripts and bridge tests.
+require('./run.cjs')

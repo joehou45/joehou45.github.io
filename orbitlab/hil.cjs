@@ -2,8 +2,7 @@
 const fs=require('node:fs'),http=require('node:http'),crypto=require('node:crypto')
 const {spawn}=require('node:child_process'),{createInterface}=require('node:readline')
 const {once}=require('node:events'),{setTimeout:sleep}=require('node:timers/promises')
-const src=['engine','power',...Array.from({length:14},(_,i)=>'v'+(3+i))].map(f=>fs.readFileSync(__dirname+'/'+f+'.js','utf8')).join('\n;\n')
-const api=new Function('satellite','module',src+'\nreturn {scenario16,firmware16,reply16,step16,labCfg,demo,migrate9}')(require('./satellite.min.js'),undefined)
+const api=require('./core.cjs')
 function monitor(){
  const token=crypto.randomBytes(16).toString('hex'),sockets=new Set()
  let server=http.createServer((req,res)=>{res.writeHead(404);res.end()})
