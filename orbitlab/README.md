@@ -1,4 +1,4 @@
-# OrbitLab V28 軌道任務分析
+# OrbitLab V29 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -183,3 +183,7 @@ V16 數位分身面板允許載入本機獨立 WASM（1 MiB 以內），無外�
 ## V28 · P.618 exceedance probabilities and deterministic module order
 
 V14 年超越率使用百分數，範圍 0.001–5，雨率輸入維持 R₀.₀₁。回歸測試採 [ITU-Rpy P.618-14 驗證資料](https://github.com/inigodelportillo/ITU-Rpy/blob/master/test/test_data/618/ITURP618-14_A_rain.csv) 的 51.5°N、14.25 GHz 水平極化四組數值。V18 以固定課程 ISS TLE 驗證頻移。姿態、排程、電力與熱依 order 10、20、30 執行，任務工程標題依實際套用來源更新。
+
+## V29 · requirements-driven orbit design and candidate ranking
+
+V29 掃描高度、降交地方時與傾角，可用 FIREYE、單點或任務多點，依白天重訪、星下點 GSD 和交付時間排序。預設從 2024 夏至起算 30 天，並非全年保證。圓軌道 J2、45 秒球面近接插值，重訪含邊界；每次通過記一張，以 V9 位元率估計傳輸，延伸一天觀察。發電以天頂單板 0.01/0.03/0.12 m² 和 V9 效率估算；壽命採 V13 低軌近似。建立任務將所選軌道、目標和站台載入七天時間軸，詳細排程仍需另驗。
