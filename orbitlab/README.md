@@ -1,4 +1,4 @@
-# OrbitLab V18 軌道任務分析
+# OrbitLab V19 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -137,3 +137,8 @@ B8 為 S 頻段預算。W11 依照 435 MHz 報告的通量、EIRP 與環境損�
 ## V18 · ground station passes and Doppler
 
 選擇衛星及地面站後開啟任務工程 V18。預報使用 UTC+8，CSV 使用 UTC。自動辨識為候選接收參數，請核對活動與頻率。任務時間供重播，目前 UTC 供即時追蹤。
+
+## V19 · receive antenna tracking over Web Serial
+
+任務工程 V19 支援軌跡預覽與手動啟動。請使用支援 Web Serial 的桌面瀏覽器。範例 rotator.ino 可用於 ESP32 (ESP32Servo) 或 STM32 Arduino Core (Servo)。範例方位範圍 0–180，請把面板上限調為 180，校正腳位、脈寬、機械零位及起始 90/0，先卸載測試。範例沒有位置回授，啟動時可能落後，停止會解除 PWM，請另設硬體限位及斷電。未實機驗證。
+串列 115200 LF，OL19 HELLO → OL19 READY，OL19 POINT <序號> <方位> <仰角> <速限> → ACK <序號>，OL19 STOP 停機。控制器須自行落實限位、限速、失聯一秒停止與校正。
