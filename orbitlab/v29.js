@@ -68,7 +68,7 @@ function survey29(s,targets,stations,p,cfg){
  return {gap,worst:targets[gaps.indexOf(gap)].name,delay:shots.length?delay:Infinity,watts:watt/count,shots:shots.length,miss:points.slice(0,targets.length).filter(q=>q.times.length<2).length}
 }
 function build29(m,r,a,p){
- let next={...m,title:'任務設計 · '+a.s.name,start:r.start,time:r.start,hours:168,sats:[a.s],si:0,sites:[...r.targets,...r.stations],targetCount:r.targets.length,gi:r.targets.length,accessOptions:{ids:[r.targets.length]},lab:{...m.lab,9:{...labCfg(9,m),profile:1,icone:p.off},11:{...labCfg(11,m),profile:1}}}
+ let next={...m,title:'任務設計 · '+a.s.name,start:r.start,time:r.start,hours:168,sats:[a.s],si:0,sites:[...r.targets,...r.stations],targetCount:r.targets.length,gi:r.targets.length,accessOptions:{ids:[r.targets.length]},lab:{...m.lab,9:{...labCfg(9,m),profile:1,icone:p.off,deadline:p.deadline,area:[100,300,1200][p.size]},11:{...labCfg(11,m),profile:1}}}
  return next
 }
 jobs9[29]=(m,p,progress=()=>{})=>{
@@ -102,10 +102,16 @@ views9[29]=(root,r,p)=>{
  let rows=r.list.map(x=>[x.reason,(x.repeat.warn?"⚠ ":"")+x.repeat.p+"/"+x.repeat.q,x.sso?'SSO':fixed(x.s.i,1)+'°',x.lt,x.h,fixed(x.gap,1),x.worst,fixed(x.gsd,2),isFinite(x.delay)?fixed(x.delay,2):'未送完',fixed(x.watts),fixed(x.life,1),x.shots])
  root.innerHTML=stats([['符合 / 掃描',r.list.filter(x=>x.ok).length+' / '+rows.length],['目標',r.targets.length],['接收站',r.stations.length]])+
  '<p>'+iso(r.start)+' · '+p.days+' 天。重訪含首尾空窗，每點至少兩次。近似球形地球，星下點 GSD、天頂板、V13 中等活動壽命。交付延伸觀察 24 h。</p><p>選擇符合條件的軌道會建立七天任務，請先儲存舊任務。</p>'+
- select('pick29',r.list.map((x,i)=>[i,x.s.name+' · '+x.reason]),0)+' <button class="primary" id="make29">建立任務</button> <button id="export29">下載掃描 CSV</button>'+table(head,rows)
+ select('pick29',r.list.map((x,i)=>[i,x.s.name+' · '+x.reason]),0)+' <button class="primary" id="make29">建立任務</button> <button id="budget29">建立並檢查四大預算</button> <button id="export29">下載掃描 CSV</button>'+table(head,rows)
  let pick=$('pick29'),make=$('make29')
- pick.onchange=()=>make.disabled=!r.list[+pick.value].ok;pick.onchange()
+ pick.onchange=()=>$('budget29').disabled=make.disabled=!r.list[+pick.value].ok;pick.onchange()
  make.onclick=()=>applyMission(build29(mission,r,r.list[+pick.value],p),'sat')
+ $('budget29').onclick=()=>{
+  let next=build29(mission,r,r.list[+pick.value],p)
+  next.lab[32]={...labCfg(32,mission),profile:1}
+  applyMission(next,'sat')
+  modal.addEventListener('close',()=>labPage(32),{once:true})
+ }
  $('export29').onclick=()=>csv('design', [head,...rows])
 }
 registerLab(29,'任務設計',design29,(...a)=>runPanel9(29,...a))
