@@ -30,7 +30,7 @@ function labCfg(n,m=mission){
 }
 let labStop=()=>{},labId=3
 function title28(n,p,m){
- if(!p.profile&&([9,12,16].includes(n)||n===11&&p.study===2))return 'FIREYE'
+ if(!p.profile&&([9,12,16,31].includes(n)||n===11&&p.study===2))return 'FIREYE'
  if(n===11&&p.study===1&&p.warm)return 'B6 · 1U'
  if(!p.profile&&[10,11,13].includes(n))return '課程預設'
  return m.sats[m.si].name

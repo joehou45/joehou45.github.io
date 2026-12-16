@@ -49,18 +49,21 @@ function survey29(s,targets,stations,p,cfg){
   return Math.max(...times.slice(1).map((t,i)=>t-times[i]))/3600
  })
  shots.sort((a,b)=>a-b)
- let link=unionIntervals(windows),free=0,delay=0,j=0,rate=cfg.rate*cfg.eff/100
- for(let t of shots){
-  let need=cfg.img*p.shot/rate
-  free=Math.max(free,t+p.shot)
-  while(need>0&&j<link.length){
-   let [a,b]=link[j];free=Math.max(free,a)
-   let take=Math.min(Math.max(0,b-free),need)
-   free+=take;need-=take
-   if(free>=b)j++
+ let fifo=fifo31(),rate=cfg.rate*cfg.eff/100,idx=0
+ for(let t of shots)fifo.add(t*1000,cfg.img*p.shot)
+ for(let [a,b] of unionIntervals(windows)){
+  let cursor=a
+  while(idx<shots.length&&cursor<b){
+   let rec=fifo.records[idx]
+   cursor=Math.max(cursor,shots[idx]+p.shot)
+   if(cursor>=b)break
+   let take=Math.min(rec.left,(b-cursor)*rate)
+   fifo.send(cursor*1000,take,rate);cursor+=take/rate
+   if(rec.done!=null)idx++
+   else break
   }
-  delay=need>0?Infinity:Math.max(delay,(free-t)/3600)
  }
+ let summary=stats31(fifo.records,p.deadline,(end+86400)*1000),delay=summary.complete?summary.max:Infinity
  let gap=Math.max(...gaps)
  return {gap,worst:targets[gaps.indexOf(gap)].name,delay:shots.length?delay:Infinity,watts:watt/count,shots:shots.length,miss:points.slice(0,targets.length).filter(q=>q.times.length<2).length}
 }

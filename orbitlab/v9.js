@@ -80,6 +80,7 @@ function* clock9(m,p,ev,progress=()=>{}){
  const cell={...epsBase,...s.eps,mode:['zenith','sun','sides'][p.panel]},cap=p.wh,init=cap*p.initial/100
  const peakW=p.area*.1361*p.cell*p.mppt/10000,rate=p.rate*p.eff/100,capacity=p.gb*8000
  let stored=capacity*p.fill/100,initial=stored,wh=init,sent=0,made=0,overflow=0,peak=stored,energy=0,charge=0,draw=0,short=0,waste=0
+ let fifo=fifo31(initial)
  let states=['NOMINAL','SAFE','DETUMBLE'],targets=new Set,stations=new Set,light=0,log=[]
  let mode=0,image=false,link=false,changed=[-Infinity,-Infinity,-Infinity],i=0,n=0,t=a,nextGrid=a+dt
  let c=buffers9(Math.ceil((b-a)/dt)+ev.events.length+4)
@@ -131,6 +132,9 @@ function* clock9(m,p,ev,progress=()=>{}){
   charge+=incoming;draw+=outgoing;energy+=load*sec/3600
   let next=wh+incoming-outgoing
   waste+=Math.max(0,next-cap);short+=Math.max(0,-next);wh=clamp(next,0,cap)
+  let lost=Math.min(created,Math.max(0,stored+created-transferred-capacity))
+  if(created)fifo.add(t,created-lost,lost)
+  if(transferred)fifo.send(t,transferred,rate)
   stored+=created-transferred;made+=created;sent+=transferred
   overflow+=Math.max(0,stored-capacity);stored=clamp(stored,0,capacity);peak=Math.max(peak,stored)
   c.t[n]=end;c.soc[n]=100*wh/cap;c.gb[n]=stored/8000;c.pv[n]=gen;c.load[n]=load;c.mode[n]=mode;c.image[n]=+image;c.link[n]=activeSec/sec;c.light[n]=light;c.sent[n]=sent/8000;c.lost[n]=overflow/8000
@@ -138,7 +142,7 @@ function* clock9(m,p,ev,progress=()=>{}){
   t=end;n++;if(!(n%16384))progress(.35+.65*(t-a)/(b-a))
  }
  for(let k in c)c[k]=c[k].subarray(0,n)
- return {channels:c,start:a,end:b,log,budget,peak,overflow,sentGB:sent/8000,actualW:energy/m.hours,waste,short,charge,draw,
+ return {delivery:stats31(fifo.records,p.deadline??12,b),channels:c,start:a,end:b,log,budget,peak,overflow,sentGB:sent/8000,actualW:energy/m.hours,waste,short,charge,draw,
   balance:(wh-init-charge+draw+waste-short)/Math.max(1,charge,draw),mass:initial+made-sent-overflow-stored,dataError:Math.abs(initial+made-sent-overflow-stored)/Math.max(1,initial+made)}
 }
 const params9={profile:['情境',0,['FIREYE 七天','目前任務','舊電力相容']],dt:['步長 s',10,1,60],full:['發射機',0,['傳完即停','全窗口預算']],sunOnly:['拍攝條件',0,['不限日照','衛星全日照']],icone:['成像半角 °',40,.1,90],dcone:['下傳半角 °',60,.1,90],gb:['容量 GB',5,.001,5000],fill:['初始存量 %',25,0,100],img:['成像 Mbps',5,.01,5000],rate:['下傳 Mbps',10,.01,5000],eff:['鏈路效率 %',90,1,100],drop:['滿載處理',0,['暫停拍攝','丟棄超量']],bus:['匯流排 W',3,0,500],adcs:['ADCS W',3.5,0,500],camera:['相機 W',10,0,500],radio:['下傳 W',14,0,500],wh:['電池 Wh',80,.1,1e5],initial:['初始電量 %',85,0,100],low:['安全模式 %',30,0,99],high:['恢復 %',50,1,100],panel:['面板',0,['天頂','追日','四側']],area:['面積 cm²',1200,0,50000],cell:['電池片效率 %',28,0,100],mppt:['MPPT %',95,1,100],charge:['充電效率 %',94,1,100],discharge:['放電效率 %',92,1,100],detumble:['起始消旋 s',0,0,86400],dwell:['模式停留 s',0,0,3600],imgDwell:['攝影重啟間隔 s',0,0,3600],txDwell:['通訊停留 s',0,0,3600]}
@@ -176,6 +180,7 @@ function timeline9(root,r,p){
  if(b)metrics.push(['產生 / 可傳 GB/日',fixed(b.created,3)+' / '+fixed(b.capacity,3)],['窗口預算',fixed(b.watts,3)+' W'],['實傳 / 溢出 GB',fixed(r.sentGB,3)+' / '+fixed(r.overflow/8000,3)],['峰值 GB / 速率上限 Mbps',fixed(r.peak/8000,3)+' / '+b.limit],['棄電 / 缺電 Wh',fixed(r.waste,2)+' / '+fixed(r.short,2)])
  let groups=[['soc'],['gb'],['pv','load'],...(r.groups||[])]
  root.innerHTML=stats(metrics.concat(r.metrics||[]))+'<p>'+esc(r.desc||'')+'</p>'+labCanvas('gantt9',640,78)+'<input id="seek9" style="width:100%" type="range" min="0" max="'+(N-1)+'" value="0"><p id="read9"></p><button id="save9">UTC CSV</button> <button id="sync9">同步地球'+(!p.profile?'（取代目前任務）':'')+'</button>'+groups.map((g,i)=>'<p>'+g.join(' / ')+'</p>'+labCanvas('curve'+i,640,124)).join('')+table(['UTC · 前 200 筆','原模式','新模式','原因'],r.log.slice(0,200).map(([t,...a])=>[stamp(t),...a]))
+ latency31(root,r.delivery)
  let g=$('gantt9').getContext('2d'),idx=[],j=0
  for(let x=0;x<560;x++){
   while(j<N-1&&c.t[j]<r.start+(r.end-r.start)*x/560)j++

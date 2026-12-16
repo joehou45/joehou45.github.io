@@ -1,4 +1,4 @@
-# OrbitLab V30 軌道任務分析
+# OrbitLab V31 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -191,3 +191,7 @@ V29 掃描高度、降交地方時與傾角，可用 FIREYE、單點或任務多
 ## V30 · ground-track repeat risk and orbit editor guidance
 
 V30 與 V29 採 J2 節點日圈數，尋找 1–10 日近似週期。相位偏差小於 0.065 圈且同方向軌距大於幅寬加估計漂移才警告。編輯衛星以目前站台緯度與固定傾角篩查鄰近高度，V30 可改用目標點並逐高度重算 SSO。此為風險提示，另以 30 天幾何模擬評估重訪。
+
+## V31 · FIFO delivery times, deadline accounting and export
+
+V9 與 V31 將各拍攝步長視為一筆，初始存量優先送出，依鏈路可傳位元數插值完成時刻。統計中位、P95、最長延遲與分布，未送完、遺失另列。失敗比例包含超期未完成或資料損失，分母為全部拍攝筆數。V29 候選使用相同 FIFO 與統計函式，以每次目標通過一筆估算。V31 可移除其中一座地面站比較。
