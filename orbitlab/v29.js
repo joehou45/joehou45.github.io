@@ -87,15 +87,16 @@ jobs9[29]=(m,p,progress=()=>{})=>{
   if(gsd>p.gsd)why.push('GSD')
   if(v.delay>p.deadline)why.push('延遲')
   let life=jobs9[13](demo(),{...labCfg(13,demo()),alt:h,kg:[1.33,4,8][p.size],area:[.01,.025,.035][p.size]}).life[1]
-  list.push({...v,s,h,lt,sso,gsd,life,ok:!why.length,reason:why.join('、')||'符合'})
+  let repeat=targets.map(g=>repeat30(h,s.i,p.off,g.lat)).sort((a,b)=>Number(b.warn)-Number(a.warn)||b.spacing-a.spacing)[0]
+  list.push({...v,repeat,s,h,lt,sso,gsd,life,ok:!why.length,reason:why.join('、')||'符合'})
   progress((i+1)/cases.length)
  }
  list.sort((a,b)=>Number(b.ok)-Number(a.ok)||a.gap-b.gap||a.gsd-b.gsd)
  return {targets,stations,start,list}
 }
 views9[29]=(root,r,p)=>{
- let head=['結論','軌道','降交 h','km','最長 h','最差目標','GSD m','延遲 h','發電 W','壽命 yr','日照拍攝']
- let rows=r.list.map(x=>[x.reason,x.sso?'SSO':fixed(x.s.i,1)+'°',x.lt,x.h,fixed(x.gap,1),x.worst,fixed(x.gsd,2),isFinite(x.delay)?fixed(x.delay,2):'未送完',fixed(x.watts),fixed(x.life,1),x.shots])
+ let head=['結論','共振 P/Q','軌道','降交 h','km','最長 h','最差目標','GSD m','延遲 h','發電 W','壽命 yr','日照拍攝']
+ let rows=r.list.map(x=>[x.reason,(x.repeat.warn?"⚠ ":"")+x.repeat.p+"/"+x.repeat.q,x.sso?'SSO':fixed(x.s.i,1)+'°',x.lt,x.h,fixed(x.gap,1),x.worst,fixed(x.gsd,2),isFinite(x.delay)?fixed(x.delay,2):'未送完',fixed(x.watts),fixed(x.life,1),x.shots])
  root.innerHTML=stats([['符合 / 掃描',r.list.filter(x=>x.ok).length+' / '+rows.length],['目標',r.targets.length],['接收站',r.stations.length]])+
  '<p>'+iso(r.start)+' · '+p.days+' 天。重訪含首尾空窗，每點至少兩次。近似球形地球，星下點 GSD、天頂板、V13 中等活動壽命。交付延伸觀察 24 h。</p><p>選擇符合條件的軌道會建立七天任務，請先儲存舊任務。</p>'+
  select('pick29',r.list.map((x,i)=>[i,x.s.name+' · '+x.reason]),0)+' <button class="primary" id="make29">建立任務</button> <button id="export29">下載掃描 CSV</button>'+table(head,rows)
