@@ -1,4 +1,4 @@
-# OrbitLab V23 軌道任務分析
+# OrbitLab V24 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -162,3 +162,7 @@ V11 七節點預設依全節點極值差小於 0.05 °C 判定收斂，最多 50
 ## V23 · size-aware seven-node thermal networks
 
 編輯衛星可選尺寸及輸入熱參數 JSON。3U、6U 依 1×1×3、1×2×3 比例估算，FIREYE 預設 6U。每面熱容依面積、核心熱容依體積縮放，屬教學假設，需以實測校準。六元素陣列依 ±X、±Y、±Z 排列。area 單位 m²，alpha 吸收率，epsilon 放射率，cap 熱容 J/K，conduct 對核心傳導 W/K。純量 core 單位 J/K，albedo 為有效反照係數，ir 為 W/m²。僅需填寫覆寫項。B6 課程模式固定使用原始 1U。
+
+## V24 · mission-driven ADCS, annual power and vehicle settings
+
+V10、V11、V13 可選課程或目前任務。姿態與年發電採近圓軌道近似，使用高度、傾角、升交點、初始相位與曆元，非逐時 SGP4，IGRF 仍用課程固定地球與係數。熱分析使用任務高度與手動 β。課程 B6 固定 1U 與 600 km。主慣量為三個 kg·m² 對角元素。ADCS 的 rates 單位 °/s，torque 為 N·m，wheel 為 N·m·s，kp、kd 為 PD 增益，max、gain 可覆寫面板。V13 任務模式以衛星高度作為終點，載具參數含上級。

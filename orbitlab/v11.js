@@ -1,12 +1,12 @@
 function annual11(p,progress=()=>{}){
- let a=R+700,n=sqrt(MU/a**3),k=1.5*1.08262668e-3*(R/a)**2*n,ci=-2*PI/(365.2422*86400*k),si=sqrt(1-ci*ci),O,rows=[]
+ let sat=p.sat24,a=R+(sat?.h??700),n=sqrt(MU/a**3),k=1.5*1.08262668e-3*(R/a)**2*n,ci=sat?cos(sat.i*D):-2*PI/(365.2422*86400*k),si=sqrt(1-ci*ci),O=sat?sat.raan*D:undefined,rows=[]
  for(let day=0;day<365;day++){
   let power=0,sunlit=0
   for(let j=0;j<1440;j++){
-   let t=86400*day+60*j,d=8765.5+t/86400,g=(357.528+.9856003*d)*D,l=(280.46+.9856474*d+1.915*sin(g)+.02*sin(2*g))*D,e=(23.439-4e-7*d)*D
+   let t=86400*day+60*j,d=(sat?(sat.epoch-Date.UTC(2000,0,1,12))/DAY:8765.5)+t/86400,g=(357.528+.9856003*d)*D,l=(280.46+.9856474*d+1.915*sin(g)+.02*sin(2*g))*D,e=(23.439-4e-7*d)*D
    let S=[cos(l),cos(e)*sin(l),sin(e)*sin(l)],r=1.00014-.01671*cos(g)-.00014*cos(2*g)
    O??=atan2(S[1],S[0])+PI
-   let o=O-k*ci*t,u=(n+k*(3-4*si*si))*t
+   let o=O-k*ci*t,u=(n+k*(3-4*si*si))*t+(sat?(sat.m+sat.w)*D:0)
    let z=[cos(o)*cos(u)-sin(o)*sin(u)*ci,sin(o)*cos(u)+cos(o)*sin(u)*ci,sin(u)*si]
    let f=lightGeometry(xyz(scale3(z,a)),xyz(S),'sphere').fraction,v=add3(scale3(S,r),z,-a/149597870.7)
    sunlit+=f;power+=1361*p.area/10000*p.cell/100*f*Math.max(0,dot(z,v))/hypot(...v)**3
@@ -14,7 +14,7 @@ function annual11(p,progress=()=>{}){
   rows.push([day+1,power/1440,sunlit/1440]);if(!(day%10))progress(day/365)
  }
  let w=rows.map(x=>x[1]),s=rows.map(x=>x[2]),min=Math.min(...w),mean=w.reduce((a,b)=>a+b)/365,range=[Math.min(...s),Math.max(...s)]
- return {min,mean,range,metrics:[['最低日均 W',min.toFixed(3)],['全年 W',mean.toFixed(3)],['日照比例',range.map(x=>x.toFixed(3)).join('–')]],desc:'2024 起算 365 天 · 天頂翼理想輸出，60 秒取樣，僅套用面積與效率',series:[w],head:['日','平均 W','日照比例'],rows}
+ return {min,mean,range,metrics:[['最低日均 W',min.toFixed(3)],['全年 W',mean.toFixed(3)],['日照比例',range.map(x=>x.toFixed(3)).join('–')]],desc:(sat?new Date(sat.epoch).toISOString().slice(0,10)+' 近圓軌道':'2024')+' 起算 365 天 · 天頂翼理想輸出，60 秒取樣，僅套用面積與效率',series:[w],head:['日','平均 W','日照比例'],rows}
 }
 function network23(size='1U',override={}){
  let dims={'1U':[1,1,1],'3U':[1,1,3],'6U':[1,2,3],'自訂':[1,1,1]}
@@ -132,13 +132,13 @@ params9.couple=['七節點熱模型',0,['關閉','啟用']]
 const originalTimeline11=jobs9[9]
 jobs9[9]=(m,p,f)=>p.couple&&p.profile!==2?coupled11(m,{...labCfg(11,m),...p,startTemp:p.thermalStart},f):originalTimeline11(m,p,f)
 jobs9[11]=(m,p,f)=>{
- if(p.study===0)return annual11(p,f)
+ if(p.study===0)return annual11(p.profile?{...p,sat24:orbit24(m.sats[m.si])}:p,f)
  if(p.study!==1)return coupled11(m,p,f)
- let s=m.sats[m.si],size=p.warm?'1U':s.size||'1U'
- let r=thermal11({...p,network:p.warm?base23:network23(size,s.thermal)})
+ let s=p.profile&&!p.warm?orbit24(m.sats[m.si]):{},size=p.warm?'1U':s.size||'1U'
+ let r=thermal11({...p,altitude:s.h,network:p.warm?base23:network23(size,s.thermal)})
  r.desc=size+(!p.warm&&s.thermal?' · 自訂參數':'')+' · '+r.desc
  return r
 }
 views9[11]=(root,r,p)=>{(r.channels?timeline9:summary9)(root,r,p);imports11(root,11,{ocv:'OCV CSV（SOC %, V）',mppt:'MPPT CSV（W, %）'})}
-registerLab(11,'電力與熱',{warm:['熱分析',0,['穩態','課程 B6（含暖機）']],study:['分析',0,['B5 年發電','B6 七節點','V9 耦合']],profile:['耦合任務',0,['FIREYE','目前任務']],beta:['B6 β °',20,-89,89],...eps11},(...a)=>runPanel9(11,...a))
+registerLab(11,'電力與熱',{warm:['熱分析',0,['穩態','課程 B6（含暖機）']],study:['分析',0,['B5 年發電','B6 七節點','V9 耦合']],profile:['參數來源',0,['課程預設／FIREYE','目前任務']],beta:['B6 β °',20,-89,89],...eps11},(...a)=>runPanel9(11,...a))
 notes9.push('V11 · B5 最差日 13.542 W（−0.008），全年 14.539 W（−0.001），日照 63.1–65.8%。B6 七節點電池 −19.05 至 20.44 °C（−0.05 / +0.04）。兩欄 CSV 不含標題，線性內插。')
