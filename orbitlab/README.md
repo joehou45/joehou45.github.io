@@ -1,4 +1,4 @@
-# OrbitLab V17 軌道任務分析
+# OrbitLab V18 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -133,3 +133,7 @@ B8 為 S 頻段預算。W11 依照 435 MHz 報告的通量、EIRP 與環境損�
 資料來自 [CelesTrak 公開軌道](https://celestrak.org/NORAD/elements/) 的 [Satvisor 鏡像](https://github.com/satvisorcom/satvisor-data/tree/master/celestrak/tle)。使用 active 加七個子目錄及三組事件碎片，依 TLE 編號去重，保留最新曆元。分類為單一主要類別，碎片預設隱藏。缺失、過期、無效或非 TLE 公開物體不保證顯示，非完整物體目錄。顯示的經緯度與速度由 SGP4 推算，沒有硬體遙測。
 
 開啟自動更新時每六小時檢查，IndexedDB 保留可用快取，手動更新可略過快取。位置每兩秒於 Worker 重算。超過七天的軌道可檢視，禁止新增至任務。歷史任務若需要移動時間會先詢問。驗證可執行 `node test/world.cjs` 及 `node test.cjs`，另有 V8.1–V16 回歸測試。
+
+## V18 · ground station passes and Doppler
+
+選擇衛星及地面站後開啟任務工程 V18。預報使用 UTC+8，CSV 使用 UTC。自動辨識為候選接收參數，請核對活動與頻率。任務時間供重播，目前 UTC 供即時追蹤。
