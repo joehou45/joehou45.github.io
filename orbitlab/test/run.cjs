@@ -9,3 +9,4 @@ require('./hil.cjs')
 if(process.env.GITHUB_ACTIONS==='true')require('./socket.cjs')
 
 require('./world.cjs')
+require('node:child_process').execFileSync('python3',['-B','test/radio_test.py'],{stdio:'inherit'})

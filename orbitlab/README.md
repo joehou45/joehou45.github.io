@@ -1,4 +1,4 @@
-# OrbitLab V19 軌道任務分析
+# OrbitLab V20 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -142,3 +142,7 @@ B8 為 S 頻段預算。W11 依照 435 MHz 報告的通量、EIRP 與環境損�
 
 任務工程 V19 支援軌跡預覽與手動啟動。請使用支援 Web Serial 的桌面瀏覽器。範例 rotator.ino 可用於 ESP32 (ESP32Servo) 或 STM32 Arduino Core (Servo)。範例方位範圍 0–180，請把面板上限調為 180，校正腳位、脈寬、機械零位及起始 90/0，先卸載測試。範例沒有位置回授，啟動時可能落後，停止會解除 PWM，請另設硬體限位及斷電。未實機驗證。
 串列 115200 LF，OL19 HELLO → OL19 READY，OL19 POINT <序號> <方位> <仰角> <速限> → ACK <序號>，OL19 STOP 停機。控制器須自行落實限位、限速、失聯一秒停止與校正。
+
+## V20 · RTL-SDR schedule and CU8 waterfall
+
+V20 使用目前 UTC 和已確認頻率，下載 schedule.json、station.py。先執行 python3 station.py schedule.json，確認容量後加 --receive。需安裝 rtl_sdr，電腦保持喚醒。接收器定頻 1.024 MS/s，檔案在 captures，以 UTC 毫秒命名，旁附 JSON。排程時間含啟動延遲，非硬體時間戳。單一工作目錄用 .receiver 互斥，異常終止請確認無錄製再清除殘留鎖。短寫保留 .partial。瀑布圖離線讀取 CU8，512 點 Hann FFT，每檔抽樣 180 列，短訊號可能漏掉。
