@@ -1,0 +1,5 @@
+let x=telemetry21('APRS: TEAM>APRS:T#013,001,002,003,004,255,10000001')
+assert.deepEqual(x[0],['TEAM','013',1,2,3,4,255,'10000001'])
+assert.equal(telemetry21('T#013,999,2,3,4,5,00111111').length,0)
+assert.equal(telemetry21('T#013,1,2,3,4,5,001111110').length,0)
+console.log('V21 APRS T# frames OK')

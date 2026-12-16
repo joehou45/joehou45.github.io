@@ -1,5 +1,6 @@
 """OrbitLab receive-only UTC scheduler. No hardware access without --receive."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import shutil
@@ -58,6 +59,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('schedule', type=Path)
     parser.add_argument('--receive', action='store_true')
+    parser.add_argument('--decode', action='store_true')
     args = parser.parse_args()
     jobs = validate(json.loads(args.schedule.read_text(encoding='utf8')), now())
     print(len(jobs), 'passes, estimated MB', sum(j['end']-j['start'] for j in jobs)*.002048)
@@ -69,6 +71,10 @@ def main():
     folder = Path('captures')
     folder.mkdir(exist_ok=True)
     lock = folder / '.receiver'
+    if args.decode:
+        from decode import decode
+    pool = ThreadPoolExecutor(max_workers=1)
+    results = []
     lock.mkdir()
     try:
         for job in jobs:
@@ -80,9 +86,15 @@ def main():
             if now() >= job['end']:
                 print('Skipped expired pass', job['start'])
                 continue
-            print(record(job, folder))
+            path = record(job, folder)
+            print(path)
+            if args.decode:
+                results.append(pool.submit(decode, path))
     finally:
         lock.rmdir()
+        pool.shutdown(wait=True)
+    for future in results:
+        print(future.result())
 
 
 if __name__ == '__main__':
