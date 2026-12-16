@@ -1,4 +1,4 @@
-# OrbitLab V32 軌道任務分析
+# OrbitLab V33 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -199,3 +199,7 @@ V9 與 V31 將各拍攝步長視為一筆，初始存量優先送出，依鏈路
 ## V32 · integrated subsystem budgets and design margins
 
 V32 依課程第 3 週的 6U 質量表與成熟度加成建立預算。質量及功率按設計階段建議下限判定。功率使用 V9 全窗口負載，課程取 V11 最低日均發電，任務取時間軸平均，另列實際負載。V14 以視場與站台最低仰角求邊緣斜距，取最低餘裕。資料含 V31 交付狀態。臨界倍率只比較成像線性增量對功率和每日容量的影響。V29 提供建立候選後直接開啟四表的入口，質量需依實際零件調整。
+
+## V33 · sixteen weekly CubeSat labs and live benchmark comparisons
+
+依 [CubeSat 課程](https://rhynow.github.io/cubesat-course/) 的 16 週主題設計練習。任務工程 → V33 選週次後自動核對固定案例，按載入會替換目前任務並開啟對應面板，請先儲存。每週含原教材連結、自我檢核與模型限制。A–D 及 B1–B10 差異以預設案例在 Worker 獨立計算，非即時操作 STK；練習時變更參數不會改寫基準。無標準答案週次保留探索練習。
