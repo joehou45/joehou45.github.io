@@ -148,7 +148,8 @@ function runPanel9(n,root,p,stop,active){
  let parts=scripts.map(s=>s.src?'importScripts('+JSON.stringify(s.src)+');\n':s.textContent+'\n;\n')
  parts.push('onmessage=async({data:{m,p,n}})=>{try{postMessage({result:await jobs9[n](m,p,f=>postMessage({f}))})}catch(e){postMessage({error:e.message})}}')
  let url=URL.createObjectURL(new Blob(parts,{type:'text/javascript'})),w=new Worker(url)
- let done=()=>{w.terminate();URL.revokeObjectURL(url)}
+ let limit=p.firmware?setTimeout(()=>{done();if(active())root.textContent='自訂韌體逾時，已停止模擬'},30000):null
+ let done=()=>{clearTimeout(limit);w.terminate();URL.revokeObjectURL(url)}
  stop(done)
  root.innerHTML='<progress max="1"></progress> <button>取消模擬</button>'
  root.querySelector('button').onclick=()=>{done();root.textContent='已取消'}

@@ -1,4 +1,4 @@
-# OrbitLab V25 軌道任務分析
+# OrbitLab V26 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -170,3 +170,8 @@ V10、V11、V13 可選課程或目前任務。姿態與年發電採近圓軌道�
 ## V25 · unified validation and course error table
 
 node test/validate.js 執行 A–D 與 test/run.cjs 的 B1–B10、決定性、守恆與單調性測試。core.cjs 提供 Node 無 DOM 的數值函式入口，HIL 共用此入口。操作說明列出固定案例實測快照，差值為結果減參考。B-dot 比較未飽和下首次降至 1 °/s 的時間，取樣 50 秒，達標後的殘餘速率可能隨相位振盪。
+
+## V26 · custom WebAssembly SIL with typed firmware ABI
+
+V16 數位分身面板允許載入本機獨立 WASM（1 MiB 以內），無外部匯入，Worker 最多 30 秒。韌體不隨任務儲存。tick(soc:i32, fill:i32, allow:i32) → i32，前兩項為整數百分比，回傳不得超出 allow，bit 0 拍攝、bit 1 下傳。僅使用可信檔案。內建示範韌體保留。
+編譯範例需 LLVM 與 wasm-ld。執行 clang --target=wasm32 -nostdlib -O2 -Wl,--no-entry -Wl,--export=tick -o fw.wasm fw.c。GitHub 驗收編譯並比對七天步數。

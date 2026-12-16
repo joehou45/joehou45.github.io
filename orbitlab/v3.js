@@ -34,6 +34,11 @@ function labPage(n){
  let p=labCfg(n),fields=Object.entries(labDefs[n]).map(([k,[l,d,a,b]])=>Array.isArray(a)?'<label>'+l+select(k,a.map((x,i)=>[i,x]),p[k])+'</label>':field(k,l,p[k],'number',a,b)).join('')
  show('任務工程 · '+esc(sat().name),'<div class="labNav">'+labTitles.map(([i,x])=>btn('lab','V'+i+' '+x,'',n===i?'chosen':'',i)).join('')+'</div><p class="sub">'+esc(site().name)+'　'+stamp(mission.time)+' UTC　·　參數套用後可隨任務儲存</p><div class="labGrid"><form id="labForm"><div class="fields">'+fields+'</div><button class="primary" type="submit">套用並執行</button></form><div id="labResult"></div></div>',true,()=>go())
  modal.classList.add('engineering')
+ if(n===16){
+  let box=document.createElement('div')
+  box.innerHTML='<label>本機 .wasm（留空使用示範）<input type="file" accept=".wasm" id="fw26"></label><p>tick(soc, fill, allow) → i32 · 僅載入可信韌體。切換面板即清除。</p><a href="fw.c" download>下載 C 範例</a>'
+  $('labForm').prepend(box)
+ }
  function go(){
   let root=$('labResult')
   labStop();labStop=()=>{};$('err').textContent=''
