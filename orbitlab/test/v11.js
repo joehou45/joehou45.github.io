@@ -1,4 +1,4 @@
-let p=labCfg(11,demo()),a=annual11(p),b=thermal11(p)
+let p=labCfg(11,demo()),a=annual11(p),b=thermal11({...p,warm:1})
 console.log('B5–6',a.min,a.mean,a.range,b.min,b.max)
 assert(Math.abs(a.min-13.55)<.1&&Math.abs(a.mean-14.54)<.1&&a.range[0]>=.62&&a.range[1]<=.67)
 assert(Math.abs(b.min+19)<2&&Math.abs(b.max-20.4)<2)

@@ -1,0 +1,6 @@
+let p=labCfg(11,demo()),a=thermal11(p),b=thermal11({...p,beta:75}),c=thermal11({...p,warm:1})
+assert(a.converged&&a.cycles<=10&&Math.abs(a.max-15.1)<.1&&Math.abs(a.min+19.2)<.1)
+assert(b.converged&&b.min>13.9)
+assert.equal(c.max.toFixed(2),'20.44');assert.equal(c.min.toFixed(2),'-19.05')
+assert(thermal11({...p,internal:3}).min>a.min)
+console.log('V22 thermal cycles',a.cycles,a.min,a.max)

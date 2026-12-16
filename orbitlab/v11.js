@@ -29,13 +29,34 @@ function heat11(T,b,light,q,dt){
  }
 }
 function thermal11(p){
+ if(p.warm===1)return course11(p)
+ let n=sqrt(MU/(R+(p.altitude??600))**3),period=2*PI/n,beta=p.beta*D
+ let f=1-acos(clamp(sqrt(1-(R/(R+(p.altitude??600)))**2)/cos(beta),0,1))/PI
+ let T=Array(7).fill(10),last,delta,rows,cycles=0
+ do{
+  let low=T.slice(),high=T.slice()
+  rows=[[0,...T]];cycles++
+  for(let t=0;t<period;t++){
+   let dt=Math.min(1,period-t)
+   heat11(T,[cos(beta)*cos(n*t),-cos(beta)*sin(n*t),sin(beta)],+(t<period*f),p.internal,dt,p.network)
+   for(let i=0;i<7;i++){low[i]=Math.min(low[i],T[i]);high[i]=Math.max(high[i],T[i])}
+   if((t+1)%10===0||t+dt>=period)rows.push([t+dt,...T])
+  }
+  let limits=low.concat(high)
+  delta=last?Math.max(...limits.map((x,i)=>Math.abs(last[i]-x))):Infinity
+  last=limits
+ }while(delta>=.05&&cycles<50)
+ let min=last[6],max=last[13],converged=delta<.05
+ return {min,max,cycles,converged,delta,initial:rows[0].slice(1),metrics:[['電池最低 °C',min.toFixed(2)],['最高 °C',max.toFixed(2)],['圈數',cycles]],desc:(converged?'穩態':'未收斂，僅列最後一圈')+' · 七節點相鄰兩圈極值最大差 '+delta.toFixed(4)+' °C。',head:['秒','+X','−X','+Y','−Y','+Z','−Z','電池'],rows,series:[rows.map(x=>x[7])]}
+}
+function course11(p){
  let n=sqrt(MU/(R+600)**3),beta=p.beta*D,f=1-acos(clamp(sqrt(1-(R/(R+600))**2)/cos(beta),0,1))/PI,T=Array(7).fill(10),rows=[]
  for(let t=0;t<6*PI/n;t++){
   if(!(t%10))rows.push([t,...T])
   heat11(T,[cos(beta)*cos(n*t),-cos(beta)*sin(n*t),sin(beta)],+(n*t%(2*PI)<2*PI*f),p.internal,1)
  }
  let a=rows.map(x=>x[7]),min=Math.min(...a),max=Math.max(...a)
- return {min,max,metrics:[['電池最低 °C',min.toFixed(2)],['最高 °C',max.toFixed(2)]],desc:'1U · 600 km 三圈 · 電池溫度，固定地球視角 0.3，初溫 10 °C。',head:['秒','+X','−X','+Y','−Y','+Z','−Z','電池'],rows,series:[a]}
+ return {min,max,metrics:[['電池最低 °C',min.toFixed(2)],['最高 °C',max.toFixed(2)]],desc:'含暖機，僅供對照 B6 · 1U · 600 km 三圈 · 電池溫度，固定地球視角 0.3，初溫 10 °C。',head:['秒','+X','−X','+Y','−Y','+Z','−Z','電池'],rows,series:[a]}
 }
 function parse11(raw,k){
  let a=raw.trim().split(/\r?\n/).map(l=>l.trim().split(/[,\s]+/).map(Number))
@@ -61,7 +82,7 @@ function imports11(root,n,fields){
  }
 }
 hooks9.eps={enabled:(m,p)=>p.eps11,channels:['core','volts','rawW','xp','xm','yp','ym','zp','zm'],init(st,{p}){
- st.therm=Array(7).fill(10)
+ st.therm=Array(7).fill(p.startTemp??10)
  for(let k of ['ocv','mppt'])if(p.curves?.[k])st[k]=parse11(p.curves[k],k)
 },before(st,dt,{p}){
  if(!p.cam)st.act.imaging=false
@@ -80,14 +101,18 @@ hooks9.eps={enabled:(m,p)=>p.eps11,channels:['core','volts','rawW','xp','xm','yp
  heat11(T,b,light,p.internal+st.power.loadW*p.heat/100,dt)
  ;[st.xp,st.xm,st.yp,st.ym,st.zp,st.zm,st.core]=T
 }}
-const eps11={attitude:['+Z 指向',1,['預設對地','對地','追日','地面站','翻滾']],faces:['電池片配置',0,['−Z 翼','六面均分']],area:params9.area,cell:params9.cell,pack:['封裝 %',95,0,100],age:['剩餘性能 %',98,0,100],rail:['穩壓效率 %',95,10,100],cam:['5V 相機',1,['關','開']],tx:['發射機電源',1,['關','開']],internal:['固定熱源 W',2,0,100],heat:['負載轉熱 %',10,0,100]}
+const eps11={startTemp:['耦合初溫 °C',10,-100,120],attitude:['+Z 指向',1,['預設對地','對地','追日','地面站','翻滾']],faces:['電池片配置',0,['−Z 翼','六面均分']],area:params9.area,cell:params9.cell,pack:['封裝 %',95,0,100],age:['剩餘性能 %',98,0,100],rail:['穩壓效率 %',95,10,100],cam:['5V 相機',1,['關','開']],tx:['發射機電源',1,['關','開']],internal:['固定熱源 W',2,0,100],heat:['負載轉熱 %',10,0,100]}
 function coupled11(m,p,f){
  let r=simulate9(p.profile?m:fire9(),{...labCfg(9,m),...p,eps11:true,curves:m.curves,attitude:p.attitude||1},null,f)
  r.groups=[['core'],...(m.curves?.ocv?[['volts']]:[])]
  r.desc='理想姿態 · 七節點 1U 等效熱容，半影取 50%。OCV 為區間初開路電壓，未匯入時 volts=0。'
  return r
 }
+params9.thermalStart=['熱耦合初溫 °C',10,-100,120]
+params9.couple=['七節點熱模型',0,['關閉','啟用']]
+const originalTimeline11=jobs9[9]
+jobs9[9]=(m,p,f)=>p.couple&&p.profile!==2?coupled11(m,{...labCfg(11,m),...p,startTemp:p.thermalStart},f):originalTimeline11(m,p,f)
 jobs9[11]=(m,p,f)=>p.study===0?annual11(p,f):p.study===1?thermal11(p):coupled11(m,p,f)
 views9[11]=(root,r,p)=>{(r.channels?timeline9:summary9)(root,r,p);imports11(root,11,{ocv:'OCV CSV（SOC %, V）',mppt:'MPPT CSV（W, %）'})}
-registerLab(11,'電力與熱',{study:['分析',0,['B5 年發電','B6 七節點','V9 耦合']],profile:['耦合任務',0,['FIREYE','目前任務']],beta:['B6 β °',20,-89,89],...eps11},(...a)=>runPanel9(11,...a))
+registerLab(11,'電力與熱',{warm:['熱分析',0,['穩態','課程 B6（含暖機）']],study:['分析',0,['B5 年發電','B6 七節點','V9 耦合']],profile:['耦合任務',0,['FIREYE','目前任務']],beta:['B6 β °',20,-89,89],...eps11},(...a)=>runPanel9(11,...a))
 notes9.push('V11 · B5 最差日 13.542 W（−0.008），全年 14.539 W（−0.001），日照 63.1–65.8%。B6 七節點電池 −19.05 至 20.44 °C（−0.05 / +0.04）。兩欄 CSV 不含標題，線性內插。')

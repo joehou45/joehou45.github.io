@@ -1,4 +1,4 @@
-# OrbitLab V21 軌道任務分析
+# OrbitLab V22 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -154,3 +154,7 @@ V20 使用目前 UTC 和已確認頻率，下載 schedule.json、station.py。�
 - FM 需要 NumPy，輸出 WAV。FM · PD120 另做 1200 Hz 同步和雙行色差還原，六個連續同步才輸出 PNG，缺行片段標 partial。未檢查 VIS，弱訊號可能誤判，僅供實驗。
 - AFSK 1200 使用 NumPy 和 PATH 的 multimon-ng。V21 可解析 frames.txt 的標準 APRS T# 原始通道，儲存 CSV。未支援專有遙測、通用 FSK 或自動上傳。
 - python3 -B test/decode_test.py 使用 NumPy 時另跑合成 FM 和整張 PD120 測試。外部工具用替身驗證參數，未以實際空中訊號驗收。
+
+## V22 · periodic thermal equilibrium
+
+V11 七節點預設依全節點極值差小於 0.05 °C 判定收斂，最多 50 圈。B6 對照保留三圈。V9 與 V11 耦合初溫可調，舊電力相容模式不套用熱耦合。
