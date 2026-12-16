@@ -118,7 +118,7 @@ function slew10(degrees,speed,watts){
  let sec=2*ramp+Math.max(0,length-a*ramp*ramp)/speed
  return {sec,wh:sec*watts/3600}
 }
-hooks9.pointing={enabled:(m,p)=>!!p.attitude,channels:['qw','qx','qy','qz'],init(){},before(st,dt,{m,s,p}){
+hooks9.pointing={order:10,enabled:(m,p)=>!!p.attitude,channels:['qw','qx','qy','qz'],init(){},before(st,dt,{m,s,p}){
  st.att=attitude(s,m.sites[m.gi],st.t+500*dt,{mode:p.attitude-1,roll:0,pitch:0,yaw:0,spin:3},m.start)
 },step(st){[st.qw,st.qx,st.qy,st.qz]=st.att.q}}
 notes9.push('V10 · B4 高增益 B-dot 消旋，IGRF-14 81.91%（+1.61 百分點）、對齊偶極 98.40%（−0.70）。飽和切換對浮點捨入敏感。理想感測器，PD 指向採輪動量限制及磁卸載。')

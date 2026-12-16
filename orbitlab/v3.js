@@ -29,10 +29,16 @@ function labCfg(n,m=mission){
  }))
 }
 let labStop=()=>{},labId=3
+function title28(n,p,m){
+ if(!p.profile&&([9,12,16].includes(n)||n===11&&p.study===2))return 'FIREYE'
+ if(n===11&&p.study===1&&p.warm)return 'B6 · 1U'
+ if(!p.profile&&[10,11,13].includes(n))return '課程預設'
+ return m.sats[m.si].name
+}
 function labPage(n){
  labStop();labStop=()=>{};labId=n
  let p=labCfg(n),fields=Object.entries(labDefs[n]).map(([k,[l,d,a,b]])=>Array.isArray(a)?'<label>'+l+select(k,a.map((x,i)=>[i,x]),p[k])+'</label>':field(k,l,p[k],'number',a,b)).join('')
- show('任務工程 · '+esc(sat().name),'<div class="labNav">'+labTitles.map(([i,x])=>btn('lab','V'+i+' '+x,'',n===i?'chosen':'',i)).join('')+'</div><p class="sub">'+esc(site().name)+'　'+stamp(mission.time)+' UTC　·　參數套用後可隨任務儲存</p><div class="labGrid"><form id="labForm"><div class="fields">'+fields+'</div><button class="primary" type="submit">套用並執行</button></form><div id="labResult"></div></div>',true,()=>go())
+ show('任務工程 · <span id="title28">'+esc(title28(n,p,mission))+'</span>','<div class="labNav">'+labTitles.map(([i,x])=>btn('lab','V'+i+' '+x,'',n===i?'chosen':'',i)).join('')+'</div><p class="sub">'+esc(site().name)+'　'+stamp(mission.time)+' UTC　·　參數套用後可隨任務儲存</p><div class="labGrid"><form id="labForm"><div class="fields">'+fields+'</div><button class="primary" type="submit">套用並執行</button></form><div id="labResult"></div></div>',true,()=>go())
  modal.classList.add('engineering')
  if(n===16){
   let box=document.createElement('div')
@@ -45,6 +51,10 @@ function labPage(n){
   if(!mission.lab||typeof mission.lab!=='object'||Array.isArray(mission.lab))mission.lab={}
   mission.lab[n]=Object.fromEntries([...new FormData($('labForm'))].map(([k,v])=>[k,+v]))
   root.innerHTML='計算中…'
+  let title=title28(n,labCfg(n),mission)
+  $('title28').textContent=title
+  let subtitle=modal.querySelector('.sub')
+  if(subtitle)subtitle.textContent=title==='FIREYE'&&!mission.lab[n].profile?'FIREYE · 七天課程情境':site().name+' · '+stamp(mission.time)+' UTC'
   let active=true,clean=()=>{}
   labStop=()=>{active=false;clean()}
   Promise.resolve().then(()=>active&&labs[n](root,labCfg(n),fn=>clean=fn,()=>active)).catch(e=>{if(active)root.textContent=e.message})

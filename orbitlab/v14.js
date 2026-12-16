@@ -12,7 +12,12 @@ function rain14(p,lat){
  let g=k*R0**alpha,L=el>=5?h/sin(e):2*h/(sqrt(sin(e)**2+2*h/8500)+sin(e)),G=L*cos(e)
  let r=1/(1+.78*sqrt(G*g/f)-.38*(1-Math.exp(-2*G)))
  let path=atan2(h,G*r)>e?L*r:h/sin(e),chi=Math.max(0,36-Math.abs(lat))
- return g*path/(1+sqrt(sin(e))*(31*(1-Math.exp(-el/(1+chi)))*sqrt(path*g)/f**2-.45))
+ let attenuation=g*path/(1+sqrt(sin(e))*(31*(1-Math.exp(-el/(1+chi)))*sqrt(path*g)/f**2-.45))
+ let prob=p.prob??.01
+ if(!(prob>=.001&&prob<=5))throw Error('超越率須為 0.001–5%')
+ if(prob===.01||attenuation<=0)return attenuation
+ let beta=prob>=1||Math.abs(lat)>=36?0:.005*chi+(el>=25?0:1.8-4.25*sin(e))
+ return attenuation*(prob/.01)**(-(.655+.033*Math.log(prob)-.045*Math.log(attenuation)-beta*(1-prob)*sin(e)))
 }
 function mask14(a,az){
  if(a.at(-1)[0]-a[0][0]===360&&a.at(-1)[1]!==a[0][1])throw Error('0 與 360 度遮罩高度需一致')
@@ -29,8 +34,8 @@ jobs9[14]=(m,p)=>{
  let pol=[1,0,0,10*Math.log10(2),-20*Math.log10(Math.max(1e-6,cos(p.angle*D)))][p.pol],rain=rain14(p,site.lat)
  let rows=[['發射 dBW',10*Math.log10(p.w)],['饋線',-1],['發射增益',p.gain],['FSPL',-loss],['大氣',-.5],['極化',-pol],['雨衰',-rain],['地面 G/T',p.gt],['−k',228.6],['資料率',-10*Math.log10(p.rate*1e6)]]
  let eb=rows.reduce((v,r)=>v+r[1],0),margin=eb-p.req
- return {eb,margin,visible,metrics:[['Eb/N₀ dB',eb.toFixed(2)],['餘裕 dB',margin.toFixed(2)],['遮罩 °',threshold.toFixed(1)],['視線',visible?'可見':'遮蔽，鏈路不可用']],desc:'固定斜距預算 · P.618 年超越率 0.01%，輸入當地 R₀.₀₁ 及雨層相對高度。遮蔽時僅顯示理論功率。',head:['項目','dB'],rows}
+ return {eb,margin,visible,metrics:[['Eb/N₀ dB',eb.toFixed(2)],['餘裕 dB',margin.toFixed(2)],['遮罩 °',threshold.toFixed(1)],['視線',visible?'可見':'遮蔽，鏈路不可用']],desc:'固定斜距預算 · P.618 年超越率 '+(p.prob??.01)+'%，輸入當地 R₀.₀₁ 及雨層相對高度。遮蔽時僅顯示理論功率。',head:['項目','dB'],rows}
 }
 views9[14]=(root,r)=>{summary9(root,r);imports11(root,14,{mask:'遮罩 CSV（方位角 °，仰角 °）'})}
-registerLab(14,'鏈路與雨衰',{f:['頻率 GHz',2.25,1,55],range:['斜距 km',1777,1,50000],rate:['速率 Mbps',10,.001,10000],w:['功率 W',4,.01,500],gain:['Tx dBi',0,-30,90],gt:['G/T dB/K',15,-50,80],req:['門檻 dB',9.6,-50,60],pol:['極化',0,['課程 1 dB','水平同向','垂直同向','圓對線','線性偏角']],angle:['偏角 °',45,0,90],az:['方位 °',180,0,360],el:['仰角 °',15,1,90],rain:['R₀.₀₁ mm/h',0,0,300],height:['雨層相對高度 km',4.5,0,10]},(...a)=>runPanel9(14,...a))
+registerLab(14,'鏈路與雨衰',{prob:['年超越率 %',.01,.001,5],f:['頻率 GHz',2.25,1,55],range:['斜距 km',1777,1,50000],rate:['速率 Mbps',10,.001,10000],w:['功率 W',4,.01,500],gain:['Tx dBi',0,-30,90],gt:['G/T dB/K',15,-50,80],req:['門檻 dB',9.6,-50,60],pol:['極化',0,['課程 1 dB','水平同向','垂直同向','圓對線','線性偏角']],angle:['偏角 °',45,0,90],az:['方位 °',180,0,360],el:['仰角 °',15,1,90],rain:['R₀.₀₁ mm/h',0,0,300],height:['雨層相對高度 km',4.5,0,10]},(...a)=>runPanel9(14,...a))
 notes9.push('V14 · B8 12.635 dB、餘裕 3.035 dB（各 −0.005）。W11 的 435 MHz 報告 952 行由通量反算斜距，FSPL 最大差 0.00044 dB，僅檢驗報告內部一致性。')

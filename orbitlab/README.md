@@ -1,4 +1,4 @@
-# OrbitLab V27 軌道任務分析
+# OrbitLab V28 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -179,3 +179,7 @@ V16 數位分身面板允許載入本機獨立 WASM（1 MiB 以內），無外�
 ## V27 · OL19 watchdog and emergency stop
 
 範例固定方位 0–180°、仰角 0–90°、每軸最多 90°/s。有效 POINT 序號從 1 開始遞增，異常立即解除 PWM。WATCHDOG_MS 可在編譯時設為 300–1000 ms，預設 1000。分頁隱藏、關閉及斷線會嘗試送 STOP，已拔線時靠板端逾時。主機測試以假時鐘與模擬 Servo 執行同一份 .ino。PWM 解除並非機械煞車，實際斷線、限位與緊急停止仍須卸載實測，請先確認機構淨空、限位與獨立斷電。
+
+## V28 · P.618 exceedance probabilities and deterministic module order
+
+V14 年超越率使用百分數，範圍 0.001–5，雨率輸入維持 R₀.₀₁。回歸測試採 [ITU-Rpy P.618-14 驗證資料](https://github.com/inigodelportillo/ITU-Rpy/blob/master/test/test_data/618/ITURP618-14_A_rain.csv) 的 51.5°N、14.25 GHz 水平極化四組數值。V18 以固定課程 ISS TLE 驗證頻移。姿態、排程、電力與熱依 order 10、20、30 執行，任務工程標題依實際套用來源更新。

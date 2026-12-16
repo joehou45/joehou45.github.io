@@ -66,6 +66,9 @@ function legacy9(m){
  ref.series.forEach((r,j)=>{c.t[j]=r.next;c.soc[j]=r.after;c.pv[j]=r.pv;c.load[j]=r.load;c.link[j]=+r.tx;c.light[j]=r.penumbra?1:r.eclipse?2:0})
  return {channels:c,log:[],actualW:ref.demand/m.hours,legacy:true,start:a,end:b}
 }
+function ordered28(modules){
+ return modules.slice().sort((a,b)=>a.order-b.order)
+}
 function simulate9(m,p,ev,progress){
  return clock9(m,p,ev,progress).next().value
 }
@@ -81,7 +84,7 @@ function* clock9(m,p,ev,progress=()=>{}){
  let mode=0,image=false,link=false,changed=[-Infinity,-Infinity,-Infinity],i=0,n=0,t=a,nextGrid=a+dt
  let c=buffers9(Math.ceil((b-a)/dt)+ev.events.length+4)
  const state={t,geo:{targetsInView:targets,stationsInView:stations},mode:'NOMINAL',act:{},att:null,therm:null,power:{capWh:cap},data:{capMbit:capacity},log}
- const modules=Object.values(hooks9).filter(x=>x.enabled(m,p)),ctx={m,p,s,ev}
+ const modules=ordered28(Object.values(hooks9).filter(x=>x.enabled(m,p))),ctx={m,p,s,ev}
  for(let mod of modules){mod.init(state,ctx);for(let k of mod.channels)c[k]=new Float32Array(c.t.length)}
  while(t<b){
   while(ev.events[i]?.[0]<=t){

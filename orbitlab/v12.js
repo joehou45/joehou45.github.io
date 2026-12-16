@@ -33,11 +33,7 @@ const schedule12={
  },
  step(st){st.power.loadW+=st.slewW}
 }
-hooks9.planner=schedule12
-// EPS reads the final commanded orientation and wheel load.
-const epsHook12=hooks9.eps
-delete hooks9.eps
-hooks9.eps=epsHook12
+hooks9.planner={...schedule12,order:20}
 jobs9[12]=(m,p,f)=>{
  let r=coupled11(m,{...labCfg(11,m),...p,attitude:1,plan12:true},f),c=r.channels,frames=0,slewWh=0
  for(let i=0;i<c.t.length;i++){

@@ -99,7 +99,7 @@ function imports11(root,n,fields){
   root.prepend(box)
  }
 }
-hooks9.eps={enabled:(m,p)=>p.eps11,channels:['core','volts','rawW','xp','xm','yp','ym','zp','zm'],init(st,{p,s}){
+hooks9.eps={order:30,enabled:(m,p)=>p.eps11,channels:['core','volts','rawW','xp','xm','yp','ym','zp','zm'],init(st,{p,s}){
  st.network=network23(s.size,s.thermal)
  st.therm=Array(7).fill(p.startTemp??10)
  for(let k of ['ocv','mppt'])if(p.curves?.[k])st[k]=parse11(p.curves[k],k)
