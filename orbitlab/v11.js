@@ -16,16 +16,34 @@ function annual11(p,progress=()=>{}){
  let w=rows.map(x=>x[1]),s=rows.map(x=>x[2]),min=Math.min(...w),mean=w.reduce((a,b)=>a+b)/365,range=[Math.min(...s),Math.max(...s)]
  return {min,mean,range,metrics:[['最低日均 W',min.toFixed(3)],['全年 W',mean.toFixed(3)],['日照比例',range.map(x=>x.toFixed(3)).join('–')]],desc:'2024 起算 365 天 · 天頂翼理想輸出，60 秒取樣，僅套用面積與效率',series:[w],head:['日','平均 W','日照比例'],rows}
 }
-function heat11(T,b,light,q,dt){
+function network23(size='1U',override={}){
+ let dims={'1U':[1,1,1],'3U':[1,1,3],'6U':[1,2,3],'自訂':[1,1,1]}
+ if(!Object.hasOwn(dims,size)||!override||typeof override!=='object'||Array.isArray(override))throw Error('熱模型格式錯誤')
+ if(size==='自訂'&&!override.area)throw Error('自訂尺寸請提供 area')
+ let [x,y,z]=dims[size],s=[y*z,y*z,x*z,x*z,x*y,x*y],six=v=>Array(6).fill(v)
+ let net={area:s.map(v=>v*.01),alpha:six(.65),epsilon:six(.85),cap:s.map(v=>45*v),conduct:six(.2),core:240*x*y*z,albedo:.045,ir:237}
+ for(let k of Object.keys(override)){
+  if(!Object.hasOwn(net,k))throw Error('未知熱參數 '+k)
+  net[k]=override[k]
+ }
+ for(let [k,[a,b]] of Object.entries({area:[.0001,1],alpha:[0,1],epsilon:[0,1],cap:[5,1e6],conduct:[0,10],core:[10,1e7],albedo:[0,1],ir:[0,500]})){
+  let v=net[k],list=['core','albedo','ir'].includes(k)?[v]:v
+  if(!Array.isArray(list)||list.length!==(list===v?6:1)||list.some(t=>!Number.isFinite(t)||t<a||t>b))throw Error('熱參數超出範圍 '+k)
+ }
+ return net
+}
+const base23=network23()
+function heat11(T,b,light,q,dt,net=base23){
  let core=q,h=Math.ceil(dt/4)
  for(let j=0;j<h;j++){
   core=q
   for(let i=0;i<6;i++){
-   let cond=.2*(T[6]-T[i]),flux=.0065*1361*light*(Math.max(0,b[i>>1]*(i%2?-1:1))+.045)
+   let cond=net.conduct[i]*(T[6]-T[i]),flux=net.area[i]*net.alpha[i]*1361*light*(Math.max(0,b[i>>1]*(i%2?-1:1))+net.albedo)
    core-=cond
-   T[i]+=(flux+.0085*(237*.3-5.670374419e-8*((273.15+T[i])**4-2.7**4))+cond)*dt/h/45
+   T[i]+=(flux+net.area[i]*net.epsilon[i]*(net.ir*.3-5.670374419e-8*((273.15+T[i])**4-2.7**4))+cond)*dt/h/net.cap[i]
   }
-  T[6]+=core*dt/h/240
+  T[6]+=core*dt/h/net.core
+  if(T.some(t=>!Number.isFinite(t)||t< -273.15||t>2000))throw Error("熱解發散，請檢查參數或縮短步長")
  }
 }
 function thermal11(p){
@@ -81,7 +99,8 @@ function imports11(root,n,fields){
   root.prepend(box)
  }
 }
-hooks9.eps={enabled:(m,p)=>p.eps11,channels:['core','volts','rawW','xp','xm','yp','ym','zp','zm'],init(st,{p}){
+hooks9.eps={enabled:(m,p)=>p.eps11,channels:['core','volts','rawW','xp','xm','yp','ym','zp','zm'],init(st,{p,s}){
+ st.network=network23(s.size,s.thermal)
  st.therm=Array(7).fill(p.startTemp??10)
  for(let k of ['ocv','mppt'])if(p.curves?.[k])st[k]=parse11(p.curves[k],k)
 },before(st,dt,{p}){
@@ -98,21 +117,28 @@ hooks9.eps={enabled:(m,p)=>p.eps11,channels:['core','volts','rawW','xp','xm','yp
  st.power.genW=st.rawW*(st.mppt?interp11(st.mppt,st.rawW):p.mppt)/100
  st.power.loadW/=p.rail/100
  st.volts=st.ocv?interp11(st.ocv,100*st.power.socWh/p.wh):0
- heat11(T,b,light,p.internal+st.power.loadW*p.heat/100,dt)
+ heat11(T,b,light,p.internal+st.power.loadW*p.heat/100,dt,st.network)
  ;[st.xp,st.xm,st.yp,st.ym,st.zp,st.zm,st.core]=T
 }}
 const eps11={startTemp:['耦合初溫 °C',10,-100,120],attitude:['+Z 指向',1,['預設對地','對地','追日','地面站','翻滾']],faces:['電池片配置',0,['−Z 翼','六面均分']],area:params9.area,cell:params9.cell,pack:['封裝 %',95,0,100],age:['剩餘性能 %',98,0,100],rail:['穩壓效率 %',95,10,100],cam:['5V 相機',1,['關','開']],tx:['發射機電源',1,['關','開']],internal:['固定熱源 W',2,0,100],heat:['負載轉熱 %',10,0,100]}
 function coupled11(m,p,f){
  let r=simulate9(p.profile?m:fire9(),{...labCfg(9,m),...p,eps11:true,curves:m.curves,attitude:p.attitude||1},null,f)
  r.groups=[['core'],...(m.curves?.ocv?[['volts']]:[])]
- r.desc='理想姿態 · 七節點 1U 等效熱容，半影取 50%。OCV 為區間初開路電壓，未匯入時 volts=0。'
+ r.desc='理想姿態 · 七節點 '+(p.profile?(m.sats[m.si].size||'1U'):'6U')+' 等效熱容，半影取 50%。OCV 為區間初開路電壓，未匯入時 volts=0。'
  return r
 }
 params9.thermalStart=['熱耦合初溫 °C',10,-100,120]
 params9.couple=['七節點熱模型',0,['關閉','啟用']]
 const originalTimeline11=jobs9[9]
 jobs9[9]=(m,p,f)=>p.couple&&p.profile!==2?coupled11(m,{...labCfg(11,m),...p,startTemp:p.thermalStart},f):originalTimeline11(m,p,f)
-jobs9[11]=(m,p,f)=>p.study===0?annual11(p,f):p.study===1?thermal11(p):coupled11(m,p,f)
+jobs9[11]=(m,p,f)=>{
+ if(p.study===0)return annual11(p,f)
+ if(p.study!==1)return coupled11(m,p,f)
+ let s=m.sats[m.si],size=p.warm?'1U':s.size||'1U'
+ let r=thermal11({...p,network:p.warm?base23:network23(size,s.thermal)})
+ r.desc=size+(!p.warm&&s.thermal?' · 自訂參數':'')+' · '+r.desc
+ return r
+}
 views9[11]=(root,r,p)=>{(r.channels?timeline9:summary9)(root,r,p);imports11(root,11,{ocv:'OCV CSV（SOC %, V）',mppt:'MPPT CSV（W, %）'})}
 registerLab(11,'電力與熱',{warm:['熱分析',0,['穩態','課程 B6（含暖機）']],study:['分析',0,['B5 年發電','B6 七節點','V9 耦合']],profile:['耦合任務',0,['FIREYE','目前任務']],beta:['B6 β °',20,-89,89],...eps11},(...a)=>runPanel9(11,...a))
 notes9.push('V11 · B5 最差日 13.542 W（−0.008），全年 14.539 W（−0.001），日照 63.1–65.8%。B6 七節點電池 −19.05 至 20.44 °C（−0.05 / +0.04）。兩欄 CSV 不含標題，線性內插。')

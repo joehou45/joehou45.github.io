@@ -3,6 +3,7 @@ const jobs9={},hooks9={},notes9=['V9 · 7 天 FIREYE 課程預算與實際傳輸
 function versionNotes(){return notes9.map(s=>'<p>'+esc(s)+'</p>').join('')}
 function fire9(){
  let a=courseCase('A'),b=courseCase('B')
+ a.sats[0].size='6U'
  return {...a,title:'FIREYE · 7 日任務',sites:a.sites.concat(b.sites),targetCount:a.sites.length,accessOptions:{ids:[0]}}
 }
 function geometry9(m,p,progress=()=>{}){

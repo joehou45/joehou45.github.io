@@ -1,0 +1,8 @@
+let p=labCfg(11,demo()),a=network23('1U'),b=network23('6U'),s=thermal11({...p,network:a}),l=thermal11({...p,network:b})
+assert(b.area[0]>a.area[0]&&b.core>a.core&&l.converged&&l.max-l.min<s.max-s.min)
+let x=Array(7).fill(10),y=x.slice(),z=x.slice()
+for(let [T,net] of [[x,a],[y,{...a,cap:a.cap.map(v=>2*v)}],[z,{...a,area:a.area.map(v=>2*v)}]])heat11(T,[1,0,0],1,2,1,net)
+assert(Math.abs(z[0]-10-2*(x[0]-10))<1e-9&&Math.abs(2*(y[0]-10)-(x[0]-10))<1e-9)
+assert.throws(()=>network23('1U',{core:0}))
+assert.equal(fire9().sats[0].size,'6U')
+console.log('V23 6U range',l.min,l.max)
