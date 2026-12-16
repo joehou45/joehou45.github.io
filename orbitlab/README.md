@@ -1,4 +1,4 @@
-# OrbitLab V26 軌道任務分析
+# OrbitLab V27 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -175,3 +175,7 @@ node test/validate.js 執行 A–D 與 test/run.cjs 的 B1–B10、決定性、�
 
 V16 數位分身面板允許載入本機獨立 WASM（1 MiB 以內），無外部匯入，Worker 最多 30 秒。韌體不隨任務儲存。tick(soc:i32, fill:i32, allow:i32) → i32，前兩項為整數百分比，回傳不得超出 allow，bit 0 拍攝、bit 1 下傳。僅使用可信檔案。內建示範韌體保留。
 編譯範例需 LLVM 與 wasm-ld。執行 clang --target=wasm32 -nostdlib -O2 -Wl,--no-entry -Wl,--export=tick -o fw.wasm fw.c。GitHub 驗收編譯並比對七天步數。
+
+## V27 · OL19 watchdog and emergency stop
+
+範例固定方位 0–180°、仰角 0–90°、每軸最多 90°/s。有效 POINT 序號從 1 開始遞增，異常立即解除 PWM。WATCHDOG_MS 可在編譯時設為 300–1000 ms，預設 1000。分頁隱藏、關閉及斷線會嘗試送 STOP，已拔線時靠板端逾時。主機測試以假時鐘與模擬 Servo 執行同一份 .ino。PWM 解除並非機械煞車，實際斷線、限位與緊急停止仍須卸載實測，請先確認機構淨空、限位與獨立斷電。

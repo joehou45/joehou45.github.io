@@ -91,7 +91,7 @@ run(`
  assert.throws(()=>epsCheck({...epsBase,charge:0}))
  epsDisplay();assert(modal.innerHTML.includes('電池 SOC'));powerRead(f);assert.equal(powerTime,f)
  actions.epsJump();assert.equal(mission.time,f)
- console.log('OrbitLab V26: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
+ console.log('OrbitLab V27: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
 }
 `)
 const fixture=run('bundledTLE')
