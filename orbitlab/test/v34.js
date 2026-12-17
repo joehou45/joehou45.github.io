@@ -6,3 +6,6 @@ assert.equal(b.dt,-3);assert.equal(b.bias,-60);assert(b.next.length)
 assert.throws(()=>observations34(text+text,p.mhz))
 assert.throws(()=>observations34('UTC,rx_Hz',p.mhz))
 console.log('V34 timing and offset recovered')
+
+let quoted='\ufeff"UTC","az_deg","el_deg","doppler_Hz","rx_Hz"\r\n'+r.rows.map(([t,f])=>['"'+t+'"',0,1,0,'"'+f+'"'].join(',')).join('\r\n')
+assert.equal(jobs9[34](m,{...p,text:quoted}).bias,120)

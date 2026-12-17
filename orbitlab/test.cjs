@@ -29,8 +29,16 @@ function elem(id){return {addEventListener:noop,value:'',setAttribute:noop,style
 let nodes={},document={body:elem(),querySelectorAll:()=>[],createElement:elem,getElementById:id=>nodes[id]??=elem(id),addEventListener:noop}
 let context=vm.createContext({document,setTimeout:noop,clearTimeout:noop,window:{devicePixelRatio:1},innerWidth:1366,performance,requestAnimationFrame:noop,ResizeObserver:class{observe(){}},Image:class{decode(){return new Promise(noop)}},structuredClone,console,assert,a,b})
 let run=code=>vm.runInContext(code,context)
-for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js','v3.js','v4.js','v5.js','v6.js','v7.js','v8.js','v9.js','v10.js','v11.js','v12.js','v13.js','v14.js','v15.js','v16.js','v18.js','v19.js','v20.js','v21.js','v29.js','v30.js','v31.js','v32.js','v33.js','v34.js','world.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
+for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js','v3.js','v4.js','v5.js','v6.js','v7.js','v8.js','v9.js','v10.js','v11.js','v12.js','v13.js','v14.js','v15.js','v16.js','v18.js','v19.js','v20.js','v21.js','v29.js','v30.js','v31.js','v32.js','v33.js','v34.js','v35.js','world.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
 run(`
+{
+ let task=demo(),root={}
+ for(let n of [34,35]){
+  let p=labCfg(n,task),r=jobs9[n](task,p)
+  ;(views9[n]||summary9)(root,r,p)
+  assert(root.innerHTML.includes(n===34?'合成示範':'候選區段'))
+ }
+}
 for(let week=0;week<16;week++){
  const r=lesson33(week)
  validate(JSON.parse(JSON.stringify(r.scenario)))
@@ -96,7 +104,7 @@ run(`
  assert.throws(()=>epsCheck({...epsBase,charge:0}))
  epsDisplay();assert(modal.innerHTML.includes('電池 SOC'));powerRead(f);assert.equal(powerTime,f)
  actions.epsJump();assert.equal(mission.time,f)
- console.log('OrbitLab V34: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
+ console.log('OrbitLab V35: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
 }
 `)
 const fixture=run('bundledTLE')

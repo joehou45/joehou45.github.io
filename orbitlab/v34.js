@@ -1,7 +1,7 @@
 'use strict'
 // One-pass effective timing offset, with a separate oscillator intercept.
 function observations34(text,mhz){
- let lines=text.trim().split(/\r?\n/),base=mhz*1e6
+ let lines=text.trim().split(/\r?\n/).map(line=>line.split(',').map(x=>x.trim().replace(/^"([^"]*)"$/,'$1')).join(',')),base=mhz*1e6
  if(/^UTC,/i.test(lines[0]))lines.shift()
  if(lines.length<8||lines.length>600)throw Error('需要同一次過境的 8–600 筆資料')
  let last=-Infinity
