@@ -1,4 +1,4 @@
-# OrbitLab V33 軌道任務分析
+# OrbitLab V34 軌道任務分析
 
 以繁體中文操作的靜態網頁。開啟打包後的 OrbitLab.html，或用靜態 Web 伺服器提供本目錄。單檔版內含所有影像與相依套件，無須後端或帳號。請使用近期版本的 Chrome、Edge、Safari 或 Firefox，並啟用 JavaScript。
 
@@ -203,3 +203,7 @@ V32 依課程第 3 週的 6U 質量表與成熟度加成建立預算。質量及
 ## V33 · sixteen weekly CubeSat labs and live benchmark comparisons
 
 依 [CubeSat 課程](https://rhynow.github.io/cubesat-course/) 的 16 週主題設計練習。任務工程 → V33 選週次後自動核對固定案例，按載入會替換目前任務並開啟對應面板，請先儲存。每週含原教材連結、自我檢核與模型限制。A–D 及 B1–B10 差異以預設案例在 Worker 獨立計算，非即時操作 STK；練習時變更參數不會改寫基準。無標準答案週次保留探索練習。
+
+## V34 都卜勒校時
+
+任務工程選 V34。匯入同一次過境 UTC,rx_Hz 的載波追蹤 CSV（UTC 以 Z 結尾），選對地面站與衛星。示範資料從目前軌道合成，未連接硬體。以平均殘差估頻偏，再搜尋最佳時移，外推只供下一次接收參考。

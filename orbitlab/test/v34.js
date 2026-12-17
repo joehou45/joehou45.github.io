@@ -1,0 +1,8 @@
+let m=demo(),p=labCfg(34,m),r=jobs9[34](m,p)
+assert.equal(r.dt,4);assert.equal(r.bias,120);assert.equal(r.rms,0)
+let text='UTC,rx_Hz\n'+r.rows.map(([t,f])=>[new Date(Date.parse(t)-7000).toISOString(),f-180].join(',')).join('\n')
+let b=jobs9[34](m,{...p,text})
+assert.equal(b.dt,-3);assert.equal(b.bias,-60);assert(b.next.length)
+assert.throws(()=>observations34(text+text,p.mhz))
+assert.throws(()=>observations34('UTC,rx_Hz',p.mhz))
+console.log('V34 timing and offset recovered')
