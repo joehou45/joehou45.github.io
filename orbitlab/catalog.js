@@ -114,7 +114,7 @@ function displayCatalog(){
  list.sort((a,b)=>Number(mission.sats.some(x=>x.auto&&norad(x)===norad(b)))-Number(mission.sats.some(x=>x.auto&&norad(x)===norad(a)))||b.epoch-a.epoch)
  el.innerHTML=list.map(s=>{
   let id=norad(s),existing=mission.sats.find(x=>x.auto&&norad(x)===id),old=Math.abs(Date.now()-s.epoch)>7*DAY
-  return '<div class="feedrow"><div><b>'+esc(s.name)+'</b><small>#'+esc(id)+' · '+s.source+'</small></div><div class="'+(old?'amber':'')+'">'+iso(s.epoch).slice(0,16).replace('T',' ')+'<small>'+(old?'曆元超過 7 天':'TLE 曆元 UTC')+'</small></div>'+btn('trackReal',existing?'定位':'加入',existing?'crosshair':'plus','secondary',id)+'</div>'
+  return '<div class="feedrow"><div><button type="button" class="catalog38" data-act="detail38" data-key="id-'+esc(id)+'"><b>'+esc(s.name)+'</b><small>#'+esc(id)+' · '+esc(s.source)+' · 詳細資料</small></button></div><div class="'+(old?'amber':'')+'">'+iso(s.epoch).slice(0,16).replace('T',' ')+'<small>'+(old?'曆元超過 7 天':'TLE 曆元 UTC')+'</small></div>'+btn('trackReal',existing?'定位':'加入',existing?'crosshair':'plus','secondary',id)+'</div>'
  }).join('')||'<p>查無符合的衛星，可改用 TLE 匯入。</p>'
 }
 function showCatalog(){

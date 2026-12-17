@@ -251,6 +251,7 @@ function updateWorldDetails(){
   '<small style="color:'+worldGroups[s.group][1]+'">'+worldGroups[s.group][0]+' · NORAD '+s.id+'</small>'+
   '<p>'+(q?fixed(q.alt,1)+' km　'+fixed(q.speed,2)+' km/s<br>'+deg(q.lat,'N','S')+'　'+deg(q.lon,'E','W'):'無有效位置')+'</p>'+
   '<small class="'+(old?'amber':'')+'">TLE '+iso(s.epoch).slice(0,16).replace('T',' ')+' UTC'+(old?' · 已過期':'')+'</small>'+
+  (q?overview38(world.focus,site(),world.time||Date.now()):'')+btn('detail38','詳細資料','','secondary open38','world')+
   '<button class="primary" data-act="worldAdd" '+(!known&&(old||!q)?'disabled':'')+'>'+(known?'回任務定位':'加入任務')+'</button>'
 }
 function addWorld(){

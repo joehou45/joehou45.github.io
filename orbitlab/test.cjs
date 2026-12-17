@@ -46,6 +46,25 @@ for(let week=0;week<16;week++){
 }
 assert(sat().auto);assert.equal(sat().model,'SGP4')
 assert.equal(catalog.size,8);assert.equal(norad(sat()),'25544')
+{
+ let iss=catalog.get('25544'),station=site(),t=iss.epoch
+ let html=profile38(iss,station,t,'任務')
+ assert(html.includes('1998-067A')&&html.includes('NORAD #25544')&&html.includes(iss.a)&&html.includes('最高仰角'))
+ assert(!html.includes('超過 7 天'))
+ assert(profile38(iss,station,t+8*DAY,'任務').includes('超過 7 天'))
+ let sim=profile38({...demo().sats[0],name:'<demo>'},station,t,'任務')
+ assert(!sim.includes('原始 TLE')&&!sim.includes('NORAD')&&sim.includes('&lt;demo&gt;'))
+ assert($('inspect').innerHTML.includes('詳細資料'))
+ let saved=JSON.stringify(mission)
+ actions.detail38('mission');assert(modal.innerHTML.includes('任務快照'));modal.close()
+ actions.detail38('id-42920');assert(modal.innerHTML.includes('#42920'));modal.close()
+ world.rows=[{...iss,group:'stations',id:'25544'}];world.selected=0;world.time=t
+ updateWorldDetails();assert($('worldDetails').innerHTML.includes('詳細資料'))
+ actions.detail38('world');assert(modal.innerHTML.includes('太空站')&&modal.innerHTML.includes('全球追蹤快照'));modal.close()
+ world.rows=[];world.selected=-1;world.time=null;world.focus=null
+ assert.equal(JSON.stringify(mission),saved)
+ console.log('V38 satellite profile, catalog and world preview passed')
+}
 mission=demo();refresh()
 texture=Array(3).fill(new Uint8ClampedArray(2048*1024*4));render()
 assert.equal(pick.length,12)
@@ -104,7 +123,7 @@ run(`
  assert.throws(()=>epsCheck({...epsBase,charge:0}))
  epsDisplay();assert(modal.innerHTML.includes('電池 SOC'));powerRead(f);assert.equal(powerTime,f)
  actions.epsJump();assert.equal(mission.time,f)
- console.log('OrbitLab V37: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
+ console.log('OrbitLab V38: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
 }
 `)
 const fixture=run('bundledTLE')
