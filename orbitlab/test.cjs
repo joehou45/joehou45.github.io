@@ -29,7 +29,7 @@ function elem(id){return {addEventListener:noop,value:'',setAttribute:noop,style
 let nodes={},document={body:elem(),querySelectorAll:()=>[],createElement:elem,getElementById:id=>nodes[id]??=elem(id),addEventListener:noop}
 let context=vm.createContext({document,setTimeout:noop,clearTimeout:noop,window:{devicePixelRatio:1},innerWidth:1366,performance,requestAnimationFrame:noop,ResizeObserver:class{observe(){}},Image:class{decode(){return new Promise(noop)}},structuredClone,console,assert,a,b})
 let run=code=>vm.runInContext(code,context)
-for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','app.js','v3.js','v4.js','v5.js','v6.js','v7.js','v8.js','v9.js','v10.js','v11.js','v12.js','v13.js','v14.js','v15.js','v16.js','v18.js','v19.js','v20.js','v21.js','v29.js','v30.js','v31.js','v32.js','v33.js','v34.js','v35.js','v36.js','v37.js','world.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
+for(let f of ['satellite.min.js','icons.js','engine.js','render.js','catalog.js','power.js','profiles.js','app.js','v3.js','v4.js','v5.js','v6.js','v7.js','v8.js','v9.js','v10.js','v11.js','v12.js','v13.js','v14.js','v15.js','v16.js','v18.js','v19.js','v20.js','v21.js','v29.js','v30.js','v31.js','v32.js','v33.js','v34.js','v35.js','v36.js','v37.js','world.js'])run(fs.readFileSync(__dirname+'/'+f,'utf8'))
 run(`
 {
  let task=demo(),root={querySelectorAll:()=>[]}
@@ -55,6 +55,14 @@ assert.equal(catalog.size,8);assert.equal(norad(sat()),'25544')
  let sim=profile38({...demo().sats[0],name:'<demo>'},station,t,'任務')
  assert(!sim.includes('原始 TLE')&&!sim.includes('NORAD')&&sim.includes('&lt;demo&gt;'))
  assert($('inspect').innerHTML.includes('詳細資料'))
+ for(let s of catalog.values())assert(missionBio39(s)?.payload.length)
+ let ins={...iss,name:'INSAT-3DS',a:'1 58990U 24033A'}
+ assert(bio39(ins).includes('19 通道')&&bio39(ins).includes('2,274 kg'))
+ assert.equal(bio39(demo().sats[0]),'')
+ let radio=radioData39({sat:['x',null,'<b>','in orbit','2000-01-01','US'],tx:[['<img>',145800000,'FM']]},'25544')
+ assert(radio.includes('145.8')&&radio.includes('&lt;img&gt;')&&!radio.includes('<b>'))
+ assert.equal(radioData39(null,'9'),'')
+ assert(!bio39({...ins,a:'1 99999U 10001A'}).includes('19 通道'))
  let saved=JSON.stringify(mission)
  actions.detail38('mission');assert(modal.innerHTML.includes('任務快照'));modal.close()
  actions.detail38('id-42920');assert(modal.innerHTML.includes('#42920'));modal.close()
@@ -123,7 +131,7 @@ run(`
  assert.throws(()=>epsCheck({...epsBase,charge:0}))
  epsDisplay();assert(modal.innerHTML.includes('電池 SOC'));powerRead(f);assert.equal(powerTime,f)
  actions.epsJump();assert.equal(mission.time,f)
- console.log('OrbitLab V38: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
+ console.log('OrbitLab V39: TLE upgrade, manual and historical protection, EPS energy balance, eclipses, loads, power limits, SOC and view passed')
 }
 `)
 const fixture=run('bundledTLE')

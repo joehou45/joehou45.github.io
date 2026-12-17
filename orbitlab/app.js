@@ -39,7 +39,7 @@ function profile38(s,g,t,origin,group=''){
  let html='<section class="profile38"><div class="row"><span class="tag mint">'+source+'</span>'+
   (group?'<span class="tag">'+esc(group)+'</span>':'')+'</div><h2>'+esc(s.name)+'</h2>'+
   (fromTLE?'<p>NORAD #'+esc(norad(s))+'　國際編號 '+esc(cospar38(s))+'</p>':'')+
-  '<p>'+esc(origin)+'快照 · '+date(t)+' UTC<br>軌道曆元 · '+date(s.epoch)+' UTC　相差 '+fixed(Math.abs(delta),2)+' 天</p>'
+  bio39(s)+'<p>'+esc(origin)+'快照 · '+date(t)+' UTC<br>軌道曆元 · '+date(s.epoch)+' UTC　相差 '+fixed(Math.abs(delta),2)+' 天</p>'
  if(fromTLE&&Math.abs(delta)>7)html+='<p class="amber">推算時間距 TLE 曆元超過 7 天，建議更新軌道資料。</p>'
  try{
   let q=state(s,t),a=look(s,g,t)
@@ -68,6 +68,7 @@ function detail38(key){
  let html=profile38(s,site(),t,global?'全球追蹤':common?'目錄':'任務',global?worldGroups[row.group][0]:'')
  if(common)html+=btn('catalog','返回常用衛星','','secondary')
  show('衛星詳細資料',html,true)
+ radio39(s)
 }
 function inspect(){
  let s=sat(),g=site(),o=kind==='sat'?s:g,c=kind==='sat'?o.color:'#b2c9ed',t=mission.time,q=state(s,t),a=look(s,g,t)
@@ -309,7 +310,7 @@ function report(mode='ephem'){
  show('任務報表',pickers(mode==='ephem')+'<div class="tabs" style="margin:16px 0">'+[['ephem','星曆'],['sites','地面站比較'],['near','星間最近距離'],['eclipse','日照與地影']].map(([k,n])=>btn('report',n,'',mode===k?'on':'',k)).join('')+'</div>'+out+'<div class="actions">'+btn('csv','匯出完整 CSV','download','primary')+'</div>',true)
 }
 function help(){
- show('使用 OrbitLab · V38',aboutChecks()+'<p>衛星追蹤使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
+ show('使用 OrbitLab · V39',aboutChecks()+'<p>衛星追蹤使用公開軌道根數經 SGP4 推算，並非即時定位。衛星資料可搜尋並加入實際軌道，編輯替換 TLE 會停止該星的自動更新。「重設範例任務」保留舊版合成軌道。站址為示範值。<br>電力模擬使用所選衛星的軌道與地面站過站時段，預設為假想 1U 硬體。拖曳曲線下方的時間軸可查看電量與負載，修改完可在主畫面儲存任務。</p><h3>操作方式</h3><p>拖曳地球旋轉，滾輪或雙指縮放。按左側名稱定位物件，用鉛筆編輯。空白鍵播放或暫停，左右鍵調整一分鐘。按時間設定任務起迄。紫色區段是選定衛星與地面站的通聯窗口。</p><h3>模型與範圍</h3><p>自訂軌道採二體或 J2 一階長期項，速度以瞬時克卜勒近似。TLE 以 satellite.js 5.0 執行 SGP4，逾 7 天提示僅供參考。地面站採 WGS84，未納入地形、折射、天氣或干擾。3D 採正射投影，軌道高度預設放大 4 倍，2D 顯示地面軌跡。日夜光照為近似值，雲層為靜態貼圖。計算結果限初步規劃。</p><h3>儲存與資料</h3><p>儲存到此裝置後，下次開啟會復原任務。匯出 JSON 可在其他裝置載入。資料在瀏覽器內處理。</p><p>軌道函式庫 © Shashwat Kandadai / UCSC · satellite.js (MIT)。圖示 Lucide (ISC)。地球與雲層材質取自 three.js r160，夜景取自 three-globe。</p>'+btn('licenses','開源授權','file-text','secondary'))
 }
 function loadLocal(){
  let data=localStorage.getItem('orbitlab-v1')
