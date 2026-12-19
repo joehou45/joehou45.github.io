@@ -2,7 +2,7 @@
 import json, re, sys, time
 from pathlib import Path
 from urllib.request import Request, urlopen
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 def read(url):
     req=Request(url,headers={'User-Agent':'OrbitPages/3.0 (github.com/joehou45/joehou45.github.io)'})
@@ -47,14 +47,19 @@ def frequencies(s):
 if __name__=='__main__':
     folder=Path(sys.argv[1])
     folder.mkdir(exist_ok=True)
-    for key,interval,url,transform in [
-        ('reports',0,'https://status.amsat.org/',reports),
-        ('tle',3600,'https://www.amsat.org/tle/current/nasabare.txt',elements),
-        ('radio',86400,'https://db.satnogs.org/api/transmitters/',frequencies)]:
+    today=datetime.now(timezone(timedelta(hours=8)))
+    for key,url,transform in [
+        ('reports','https://status.amsat.org/',reports),
+        ('tle','https://www.amsat.org/tle/current/nasabare.txt',elements),
+        ('radio','https://db.satnogs.org/api/transmitters/',frequencies)]:
         path=folder/(key+'.json')
         try:
-            if path.exists() and time.time()-json.loads(path.read_text())['at']/1000<interval: continue
+            previous=json.loads(path.read_text()) if path.exists() else {}
+            if key!='tle' and previous and today.day!=1: continue
             data=transform(read(url))
+            if previous.get('data')==json.loads(json.dumps(data)):
+                print(key,'unchanged')
+                continue
             payload={'at':int(time.time()*1000),'data':data}
             path.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':')))
             print(key,len(data))
