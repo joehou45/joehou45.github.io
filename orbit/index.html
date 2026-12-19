@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Orbit • 衛星追蹤 V4</title>
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Orbit • 衛星追蹤 V4.1</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;background:radial-gradient(ellipse at center,#102742,#030914 72%);color:#edf6ff;font:14px system-ui;overflow:hidden}canvas,#labels{position:absolute;inset:0;touch-action:none}#labels{pointer-events:none}button,select,label,a{background:#102338;color:#cae2fc;border:1px solid #29435d;padding:9px;border-radius:9px;cursor:pointer;text-decoration:none;font:inherit}button:hover,.on,label:hover{background:#66f2d3;color:#061827}header,footer,aside,nav{position:absolute;z-index:3}header{top:22px;left:24px;font-size:21px;font-weight:700}b,a,small{color:#6cfae0}small{display:block;font:12px monospace;letter-spacing:1px;margin-top:6px}aside,footer{background:#071321ed;border:1px solid #253950;border-radius:16px;padding:15px}aside{top:105px;left:22px;width:238px;line-height:1.8;color:#abc1d7}select{width:100%;font-weight:bold;font-size:17px}nav{right:18px;top:22px;display:grid;gap:7px}footer{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px}#labels button{position:absolute;pointer-events:auto;font:600 12px monospace;background:#051120da;padding:4px 6px;border:none;color:white;transform:translate(8px,-50%)}#labels button:before{content:'';position:absolute;left:-11px;top:7px;background:#99edff;width:7px;height:7px;border-radius:50%;box-shadow:0 0 9px cyan}#labels .focus{color:#ffca62;outline:1px solid}#labels .focus:before{background:#ffbd42;box-shadow:0 0 12px orange}hr{border:0;border-top:1px solid #284059}#data{color:white;font:14px/1.8 monospace}summary{cursor:pointer}details{font-size:12px}a,label{display:inline-block;padding:4px}#info{max-height:30vh;overflow:auto}
 @media(max-width:760px),(max-height:620px){header{top:12px;left:12px;font-size:16px}aside{top:auto;bottom:65px;left:10px;width:calc(100% - 20px);padding:8px;font-size:12px}#data{font-size:12px}nav{top:8px;right:8px}button,select{padding:6px;font-size:13px}footer{bottom:6px}hr{display:none}#info{max-height:22vh}}
@@ -35,10 +35,11 @@ dialog strong{color:#71f5d8;font-size:18px}.bar{display:flex;align-items:center;
 </style>
 <dialog id=place><form id=coordinates autocomplete=off>
 <div class=bar><strong>觀測點</strong><button type=button id=cancelSite>關閉</button></div>
-<p>輸入十進位座標，南緯及西經請填負值。</p>
+<button type=button id=locate style="width:100%;margin-top:12px;color:#70f5dc">◎ 使用目前位置</button>
+<p id=geoStatus role=status aria-live=polite></p>
 <div class=pair><label>緯度 °<input id=north type=number step=any min=-90 max=90 required></label><label>經度 °<input id=east type=number step=any min=-180 max=180 required></label></div>
 <p><input type=checkbox id=remember> <label for=remember>在這台裝置記住觀測點</label></p>
-<p>預設只在本頁計算。勾選後存於此瀏覽器，同一網站的其他頁面也可讀取。取消勾選並套用，或按清除即可刪除。</p>
+<p>南緯及西經請填負值。只定位一次，預設不儲存。勾選後存於此瀏覽器，同一網站的其他頁面也可讀取。取消勾選並套用，或按清除即可刪除。</p>
 <div class=bar><button type=button id=forget>清除觀測點</button><button class=on>套用</button></div>
 </form></dialog>
 <dialog id=scope>
@@ -50,7 +51,7 @@ dialog strong{color:#71f5d8;font-size:18px}.bar{display:flex;align-items:center;
 <div class=bar><label>磁偏角 ° <input type=number id=compassFix min=-180 max=180 step=any value=0></label><button id=calibrate>重新校正</button></div>
 <p>直向握持、螢幕朝上，用手機頂端指向衛星，讓黃點進入綠圈。請遠離金屬欄杆。磁偏角東正西負，台灣先用約 −5°，若裝置已提供真北請設 0°。</p>
 </dialog>
-<header><b>◉ ORBIT</b>　衛星追蹤 V4<small id=twClock></small><small id=clock></small></header>
+<header><b>◉ ORBIT</b>　衛星追蹤 V4.1<small id=twClock></small><small id=clock></small></header>
 <nav><button id=home>台灣</button><button id=follow>跟隨</button><button id=plus>＋</button><button id=minus>－</button><button id=circle class=on>覆蓋圈</button><button id=lines>全部軌道</button></nav>
 <aside>
 <div id=finder><input id=search type=search role=combobox aria-label="搜尋衛星" aria-expanded=false aria-controls=hits aria-autocomplete=list placeholder="搜尋衛星名稱或 NORAD 編號" autocomplete=off spellcheck=false enterkeyhint=search><div id=results hidden><div id=summaryHits role=status></div><div id=hits role=listbox aria-label="搜尋結果"></div></div></div>
@@ -148,14 +149,53 @@ function setSite(coords,save){
 let stored=null
 try{let pair=JSON.parse(localStorage.getItem(siteKey));if(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)&&Math.abs(pair[0])<=90&&Math.abs(pair[1])<=180)stored=pair}catch{}
 setSite(stored,!!stored);stored=null
+let locationRequest=0
+function locationStatus(message,busy=false){
+ $('geoStatus').textContent=message
+ $('locate').disabled=busy
+ $('locate').textContent=busy?'定位中…':'◎ 使用目前位置'
+}
+function locateOnce(){
+ const request=++locationRequest
+ const current=()=>request===locationRequest&&$('place').open
+ if(!window.isSecureContext||!navigator.geolocation){
+  locationStatus('此環境無法定位，請手動輸入經緯度。');return
+ }
+ locationStatus('請允許定位，或直接手動輸入。',true)
+ function fail(error){
+  if(!current())return
+  const msg=error.code===1?'定位未獲允許，請檢查網站定位權限':error.code===3?'定位逾時，請重試':'目前無法定位，請重試'
+  locationStatus(msg+'，也可手動輸入。')
+ }
+ try{
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+   if(!current())return
+   const {latitude,longitude,accuracy}=coords
+   if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){fail({code:2});return}
+   $('north').value=latitude.toFixed(6)
+   $('east').value=longitude.toFixed(6)
+   const precision=Number.isFinite(accuracy)?'，定位精度約 '+Math.ceil(accuracy)+' 公尺':''
+   locationStatus('已填入目前位置'+precision+'。可微調後按「套用」。')
+  },fail,{enableHighAccuracy:true,timeout:15000,maximumAge:0})
+ }catch{fail({code:2})}
+}
+$('locate').onclick=locateOnce
+for(const field of ['north','east'])$(field).oninput=()=>{
+ ++locationRequest
+ locationStatus('手動調整中，按「套用」後生效。')
+}
+
 $('observer').onclick=()=>{
  $('north').value=site?+(site.latitude/deg).toFixed(8):''
  $('east').value=site?+(site.longitude/deg).toFixed(8):''
  $('remember').checked=!!site&&$('observer').textContent.includes('已記住')
+ ++locationRequest
+ locationStatus('已保留觀測點。可手動調整或使用目前位置。')
  $('place').showModal()
+ if(!site)locateOnce()
 }
 $('cancelSite').onclick=()=>$('place').close()
-$('place').onclose=()=>{$('north').value=$('east').value=''}
+$('place').onclose=()=>{++locationRequest;$('geoStatus').textContent='';$('north').value=$('east').value=''}
 function applySite(pair){
  let save=!!pair&&$('remember').checked
  try{if(save)localStorage.setItem(siteKey,JSON.stringify(pair));else localStorage.removeItem(siteKey)}
