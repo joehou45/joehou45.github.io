@@ -1,5 +1,5 @@
 """Orbit public data. Run with python3 sync.py OUTPUT_DIRECTORY."""
-import json, re, sys, time
+import csv, io, json, math, re, sys, time
 from pathlib import Path
 from urllib.request import Request, urlopen
 from datetime import datetime, timezone, timedelta
@@ -35,6 +35,21 @@ def elements(s):
         float(x[18:32]); float(y[52:63])
     return '\n'.join(a)
 
+def constellation(text):
+    # Preserve 6-digit catalogue numbers. Each row follows the field order below.
+    fields='OBJECT_NAME NORAD_CAT_ID EPOCH MEAN_MOTION ECCENTRICITY INCLINATION RA_OF_ASC_NODE ARG_OF_PERICENTER MEAN_ANOMALY BSTAR MEAN_MOTION_DOT MEAN_MOTION_DDOT'.split()
+    result=[]
+    for row in csv.DictReader(io.StringIO(text.lstrip('\ufeff'))):
+        name,number,epoch,*values=[row[k].strip() for k in fields]
+        datetime.fromisoformat(epoch)
+        numbers=list(map(float,values))
+        if not name or not number.isdigit() or not all(map(math.isfinite,numbers)) or not (0<numbers[0]<20 and 0<=numbers[1]<1):
+            raise ValueError('Invalid GP data')
+        result.append([name,number,epoch,*numbers])
+    if len(result)<30 or len({r[1] for r in result})!=len(result):
+        raise ValueError('Incomplete or duplicate GP data')
+    return sorted(result,key=lambda r:int(r[1]))
+
 def frequencies(s):
     # SatNOGS DB (CC BY-SA 4.0), active confirmed channels, lower band endpoints
     out={}
@@ -49,14 +64,18 @@ if __name__=='__main__':
     folder.mkdir(exist_ok=True)
     today=datetime.now(timezone(timedelta(hours=8)))
     for key,url,transform in [
+        *[(key,'https://celestrak.org/NORAD/elements/gp.php?GROUP='+group+'&FORMAT=csv',constellation)
+          for key,group in [('planet','planet'),('iridium','iridium-NEXT'),('starlink','starlink')]],
         ('reports','https://status.amsat.org/',reports),
         ('tle','https://www.amsat.org/tle/current/nasabare.txt',elements),
         ('radio','https://db.satnogs.org/api/transmitters/',frequencies)]:
         path=folder/(key+'.json')
         try:
             previous=json.loads(path.read_text()) if path.exists() else {}
-            if key!='tle' and previous and today.day!=1: continue
+            if key in ('radio','reports') and previous and today.day!=1: continue
             data=transform(read(url))
+            if transform is constellation and len(data)<0.8*len(previous.get('data',[])):
+                raise ValueError('Unexpected catalogue size drop')
             if previous.get('data')==json.loads(json.dumps(data)):
                 print(key,'unchanged')
                 continue
