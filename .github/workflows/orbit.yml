@@ -1,8 +1,11 @@
 name: Orbit data
 on:
   schedule:
-    - cron: '17 1 1 * *'
+    - cron: '17 1 * * *'
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['orbit/sync.py', '.github/workflows/orbit.yml']
 permissions:
   contents: write
 concurrency: orbit-sync
