@@ -1,4 +1,4 @@
-<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Orbit • 衛星追蹤 V4.4</title>
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Orbit • 衛星追蹤 V4.4.1</title>
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;background:radial-gradient(ellipse at center,#102742,#030914 72%);color:#edf6ff;font:14px system-ui;overflow:hidden}canvas,#labels{position:absolute;inset:0;touch-action:none}#labels{pointer-events:none}button,select,label,a{background:#102338;color:#cae2fc;border:1px solid #29435d;padding:9px;border-radius:9px;cursor:pointer;text-decoration:none;font:inherit}button:hover,.on,label:hover{background:#66f2d3;color:#061827}header,footer,aside,nav{position:absolute;z-index:3}header{top:22px;left:24px;font-size:21px;font-weight:700}b,a,small{color:#6cfae0}small{display:block;font:12px monospace;letter-spacing:1px;margin-top:6px}aside,footer{background:#071321ed;border:1px solid #253950;border-radius:16px;padding:15px}aside{top:105px;left:22px;width:238px;line-height:1.8;color:#abc1d7}select{width:100%;font-weight:bold;font-size:17px}nav{right:18px;top:22px;display:grid;gap:7px}footer{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:7px}#labels button{position:absolute;pointer-events:auto;font:600 12px monospace;background:#051120da;padding:4px 6px;border:none;color:white;transform:translate(8px,-50%)}#labels button:before{content:'';position:absolute;left:-11px;top:7px;background:#99edff;width:7px;height:7px;border-radius:50%;box-shadow:0 0 9px cyan}#labels .focus{color:#ffca62;outline:1px solid}#labels .focus:before{background:#ffbd42;box-shadow:0 0 12px orange}hr{border:0;border-top:1px solid #284059}#data{color:white;font:14px/1.8 monospace}summary{cursor:pointer}details{font-size:12px}a,label{display:inline-block;padding:4px}#info{max-height:30vh;overflow:auto}
 @media(max-width:760px),(max-height:620px){header{top:12px;left:12px;font-size:16px}aside{top:auto;bottom:65px;left:10px;width:calc(100% - 20px);padding:8px;font-size:12px}#data{font-size:12px}nav{top:8px;right:8px}button,select{padding:6px;font-size:13px}footer{bottom:6px}hr{display:none}#info{max-height:22vh}}
@@ -59,12 +59,12 @@ dialog strong{color:#71f5d8;font-size:18px}.bar{display:flex;align-items:center;
 <div class=bar><label>磁偏角 ° <input type=number id=compassFix min=-180 max=180 step=any value=0></label><button id=calibrate>重新校正</button></div>
 <p>直向握持、螢幕朝上，用手機頂端指向衛星，讓黃點進入綠圈。請遠離金屬欄杆。磁偏角東正西負，台灣先用約 −5°，若裝置已提供真北請設 0°。</p>
 </dialog>
-<header><b>◉ ORBIT</b>　衛星追蹤 V4.4<small id=twClock></small><small id=clock></small></header>
+<header><b>◉ ORBIT</b>　衛星追蹤 V4.4.1<small id=twClock></small><small id=clock></small></header>
 <nav><button id=home>台灣</button><button id=follow>跟隨</button><button id=plus>＋</button><button id=minus>－</button><button id=circle class=on>覆蓋圈</button><button id=lines>全部軌道</button></nav>
 <aside>
 <div id=finder><input id=search type=search role=combobox aria-label="搜尋衛星" aria-expanded=false aria-controls=hits aria-autocomplete=list placeholder="搜尋衛星名稱或 NORAD 編號" autocomplete=off spellcheck=false enterkeyhint=search><div id=results hidden><div id=summaryHits role=status></div><div id=hits role=listbox aria-label="搜尋結果"></div></div></div>
-<div class=pair><select id=group><option value=tle>AMSAT</option><option value=weather>氣象</option><option value=cubesat>CubeSat</option><option value=gps-ops>GPS</option><option value=planet>Planet Labs</option><option value=starlink>SpaceX · Starlink</option><option value=rocketlab>Rocket Lab 發射</option></select><select id=filter><option value="*">全部狀態</option></select></div>
-<select id=pick></select><div id=data></div><div id=report style="white-space:pre-line"></div>
+<div class=pair><select id=group><option value=tle>AMSAT</option><option value=weather>氣象</option><option value=cubesat>CubeSat</option><option value=gps-ops>GPS</option><option value=planet>Planet Labs</option><option value=starlink>SpaceX · Starlink</option><option value=iridium>Rocket Lab · Iridium NEXT</option><option value=rocketlab>Rocket Lab 代發射</option></select><select id=filter><option value="*">全部狀態</option></select></div>
+<div id=fleetInfo hidden style="color:#73e5cd;font-size:12px;padding:5px 0"></div><select id=pick></select><div id=data></div><div id=report style="white-space:pre-line"></div>
 <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px"><span id=fresh></span><button id=refresh style="font-size:12px;padding:4px 9px">立即刷新</button></div><details><summary>同步紀錄 · 台灣時間</summary><div id=feedTimes style="white-space:pre-line"></div>刷新會讀取已發布的最新資料。AMSAT TLE 與 CelesTrak 目錄每日同步，收訊回報與頻率每月 1 日更新。資料有變動才發布。軌道相差逾 7 天時，位置僅供參考，過境表會排除該衛星。排程可能延遲。⚠ 表示使用內建資料、同步逾時或讀取失敗。</details><hr><button id=observer>設定觀測點</button> <button id=aim disabled>◎ 瞄準</button><br>　<span id=count></span><div id=look></div>
 <details id=near open hidden><summary id=nearTitle>未來 10 分鐘升起</summary>
 <div class=bar><span id=nearScope></span><select id=nearMin aria-label="十分鐘清單最低峰值仰角"><option value=0>全部仰角</option><option value=10>最高 ≥ 10°</option><option value=20>最高 ≥ 20°</option><option value=30>最高 ≥ 30°</option><option value=45>最高 ≥ 45°</option><option value=60>最高 ≥ 60°</option></select></div>
@@ -432,11 +432,13 @@ $('rx').textContent=f>0&&Number.isFinite(shift)?'RX '+((f+shift)/1e6).toFixed(6)
 let x=forecast.find(x=>x.i===i&&x.end>t&&x.peak>=+$('threshold').value)
 $('count').textContent=old(i,t)?'軌道逾 7 天 · 可匯入新 TLE':t<startTime||t>startTime+86400000?'請重算預報':x?(t<x.begin?'距升起 '+duration(x.begin-t):'本段剩餘 '+duration(x.end-t))+' · 最高 '+x.peak.toFixed(2)+'°':$('progress').textContent.includes('計算')?'預報計算中':'無符合門檻的後續過境'
 }
-const feeds={},limits={reports:46080,tle:2880,radio:46080,planet:2880,starlink:2880,rocketlab:2880},titles={reports:'AMSAT 回報',tle:'AMSAT TLE',radio:'SatNOGS',planet:'Planet Labs',starlink:'SpaceX · Starlink',rocketlab:'Rocket Lab 發射'},base='https://raw.githubusercontent.com/joehou45/joehou45.github.io/orbit-data/'
+catalogKeys.add('iridium')
+const feeds={},limits={reports:46080,tle:2880,radio:46080,planet:2880,starlink:2880,iridium:2880,rocketlab:2880},titles={reports:'AMSAT 回報',tle:'AMSAT TLE',radio:'SatNOGS',planet:'Planet Labs',starlink:'SpaceX · Starlink',iridium:'Iridium NEXT',rocketlab:'Rocket Lab 代發射'},base='https://raw.githubusercontent.com/joehou45/joehou45.github.io/orbit-data/'
 let failures=[],busy=false
 function reportFor(i){
  let x=feeds.reports?.data[i.name]
  $('report').style.color=colors[i.kind]
+ if(!x&&isCatalog(group)&&!manual){$('report').textContent='無 AMSAT 配對回報';return}
  if(!x){$('report').textContent=feeds.reports?'無配對回報':'內建 2026-12-13 · '+(catalog[i.name]||'無配對回報');return}
  let stale=Date.now()-Date.parse(x.time.replace(' ','T')+'Z')>86400000
  $('report').textContent=x.mode+' · '+statusNames[x.kind]+' · '+x.call+'\n'+x.time+' UTC'+(stale?' · ⚠ 超過 24 小時':'')
@@ -449,7 +451,7 @@ function syncLabel(){
   lines.push(titles[k]+'　'+(at?local(at).slice(0,11):'內建')+(late?' ⚠':''))
  }
  $('feedTimes').textContent='最近資料變更 · 台灣時間\n'+lines.join('\n')+(failures.length?'\n讀取失敗，保留原資料 · '+failures.map(k=>titles[k]).join('、'):'')
- $('fresh').textContent=busy?'同步中…':(warn||failures.length?'⚠ ':'')+'TLE · '+(feeds.tle?local(feeds.tle.at).slice(0,11):'內建資料')
+ $('fresh').textContent=busy?'同步中…':(warn||failures.length?'⚠ ':'')+'軌道 · '+(manual?'匯入':feeds[group]?local(feeds[group].at).slice(0,11):isCatalog(group)?'尚未同步':origin)
  $('fresh').style.color=warn||failures.length?'#ffd573':'#72f4cf'
  if(active)reportFor(active)
 }
@@ -501,8 +503,8 @@ let cache={},version=0
 function switchSet(){
 manual=false;let g=group=$('group').value,id=++version
 $('filter').value='*';track(true);dist=compact?6.5:3.45
-if(isCatalog(g)){catalogView(g);return}
- load(cache[g]||sets[g],cache[g]?'線上':'內建')
+if(isCatalog(g)){catalogView(g);syncLabel();return}
+ load(cache[g]||sets[g],cache[g]?'線上':'內建');syncLabel()
 if(g==='tle')return
 let url=g==='tle'?'https://www.amsat.org/tle/current/nasabare.txt':'https://celestrak.org/NORAD/elements/gp.php?GROUP='+g+'&FORMAT=tle'
 fetch(url,{cache:'no-store'}).then(r=>r.text()).then(txt=>{if(id===version&&entries(txt,g,true).some(x=>x.id===active.rec.satnum)&&load(txt,'線上'))cache[g]=txt}).catch(()=>{})}
@@ -524,6 +526,13 @@ if(list.length<(src==='線上'?10:1))return false
 return installList(list,src)
 }
 function installList(list,src){
+const fleet=$('fleetInfo')
+fleet.hidden=manual||!isCatalog(group)
+if(!fleet.hidden){
+ const total=catalogRows(group).length.toLocaleString('en-US')
+ fleet.textContent=group==='starlink'?'SpaceX · '+total+' 顆可搜尋，顯示 '+list.length+' 顆。過境僅計算選取衛星。':group==='iridium'?'Rocket Lab · Iridium NEXT 銥星通訊網路 · '+total+' 顆':group==='rocketlab'?'Electron 代發射任務選例 · 客戶衛星':'Planet Labs · '+total+' 顆'
+}
+
 origin=src;$('aim').disabled=!site||!list.length;for(let i of items){scene.remove(i.line);i.line.geometry.dispose();i.line.material.dispose()}
 items=list;$('labels').replaceChildren();$('pick').replaceChildren()
 for(let i of items){let b=i.b=document.createElement('button');b.style.setProperty('--col',colors[i.kind]);b.textContent=i.name;b.onclick=()=>select(i.name);$('labels').append(b);$('pick').add(new Option(i.name,i.name));scene.add(i.line=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({transparent:true,depthWrite:false})))}
@@ -533,7 +542,7 @@ function refreshFilters(){let prior=$('filter').value;$('filter').replaceChildre
 const query=$('search'),hits=$('hits'),results=$('results')
 const normalized=s=>s.toLowerCase().replace(/[\s_–—-]/g,'').replace(/([a-z])0+(?=\d)/g,'$1')
 const aliases={'25544':'國際太空站 國際空間站 ISS Zarya','48274':'天宮 中國空間站 Tiangong','43700':'Es’hail 2 EsHail2 QO100','63027':'BlackSky BLACKSKYGEN3 BlackSkyGen31 Electron'}
-const groups={tle:'業餘 業餘衛星',weather:'氣象 氣象衛星',starlink:'星鏈 SpaceX',planet:'Planet Labs 行星實驗室',rocketlab:'Rocket Lab Electron BlackSky',cubesat:'立方衛星', 'gps-ops':'全球定位'}
+const groups={tle:'業餘 業餘衛星',weather:'氣象 氣象衛星',starlink:'星鏈 SpaceX',planet:'Planet Labs 行星實驗室',iridium:'Rocket Lab Iridium NEXT 銥星 火箭實驗室',rocketlab:'Rocket Lab Electron BlackSky',cubesat:'立方衛星', 'gps-ops':'全球定位'}
 let selectedRow=0
 function closeSearch(){
  results.hidden=true;query.setAttribute('aria-expanded','false');query.removeAttribute('aria-activedescendant')
@@ -560,7 +569,7 @@ function searchAll(){
   const g=option.value, label=g===group&&manual?'匯入':option.text
   const list=isCatalog(g)&&!(g===group&&manual)?catalogRows(g).map(([name,id])=>({name,id})):g===group?items.map(i=>({name:i.name,id:i.rec.satnum})):entries(cache[g]||sets[g],g,!!cache[g])
   for(let {name,id} of list){
-   const keys=[normalized(name),id,id.replace(/^0+/,''),...(aliases[id]||'').split(' ').map(normalized)]
+   const keys=[normalized(name),id,id.replace(/^0+/,''),...(name.startsWith('FLOCK')?['dove','superdove']:[]),...(aliases[id]||'').split(' ').map(normalized)]
    let rank=keys.includes(q)?0:keys.some(k=>k.startsWith(q))?1:keys.some(k=>k.includes(q))?2:normalized(label+' '+groups[g]).includes(q)?3:4
    if(rank<4)found.push({g,name,id,label,rank})
   }
