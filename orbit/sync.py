@@ -35,7 +35,7 @@ def elements(s):
         float(x[18:32]); float(y[52:63])
     return '\n'.join(a)
 
-def constellation(text):
+def constellation(text, minimum=30):
     # Preserve 6-digit catalogue numbers. Each row follows the field order below.
     fields='OBJECT_NAME NORAD_CAT_ID EPOCH MEAN_MOTION ECCENTRICITY INCLINATION RA_OF_ASC_NODE ARG_OF_PERICENTER MEAN_ANOMALY BSTAR MEAN_MOTION_DOT MEAN_MOTION_DDOT'.split()
     result=[]
@@ -46,9 +46,16 @@ def constellation(text):
         if not name or not number.isdigit() or not all(map(math.isfinite,numbers)) or not (0<numbers[0]<20 and 0<=numbers[1]<1):
             raise ValueError('Invalid GP data')
         result.append([name,number,epoch,*numbers])
-    if len(result)<30 or len({r[1] for r in result})!=len(result):
+    if len(result)<minimum or len({r[1] for r in result})!=len(result):
         raise ValueError('Incomplete or duplicate GP data')
     return sorted(result,key=lambda r:int(r[1]))
+
+def electron_payloads(text):
+    # Curated mission: Rocket Lab's Fasten Your Space Belts, BlackSky Gen-3 1.
+    rows = constellation(text, minimum=1)
+    if {row[1] for row in rows} != {'63027'}:
+        raise ValueError('Unexpected Electron mission catalogue ID')
+    return rows
 
 def frequencies(s):
     # SatNOGS DB (CC BY-SA 4.0), active confirmed channels, lower band endpoints
@@ -66,6 +73,7 @@ if __name__=='__main__':
     for key,url,transform in [
         *[(key,'https://celestrak.org/NORAD/elements/gp.php?GROUP='+group+'&FORMAT=csv',constellation)
           for key,group in [('planet','planet'),('iridium','iridium-NEXT'),('starlink','starlink')]],
+        ('rocketlab','https://celestrak.org/NORAD/elements/gp.php?CATNR=63027&FORMAT=csv',electron_payloads),
         ('reports','https://status.amsat.org/',reports),
         ('tle','https://www.amsat.org/tle/current/nasabare.txt',elements),
         ('radio','https://db.satnogs.org/api/transmitters/',frequencies)]:
