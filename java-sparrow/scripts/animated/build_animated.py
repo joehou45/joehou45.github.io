@@ -1,8 +1,10 @@
-"""Build java_sparrows_animated.blend: two rigged Java sparrows, an action library and six scenes.
+"""Build java_sparrows_animated.blend: two rigged Java sparrows, an action library and ten scenes.
 Usage: python build_animated.py [feather_density=0.6] [output.blend]"""
 import os, sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import bpy
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from scenes import *
+from cloth import bird_track,tissue
+from actions import GAP,GRAB
 DENS=float(sys.argv[1]) if len(sys.argv)>1 else .6
 OUT=os.path.abspath(sys.argv[2]) if len(sys.argv)>2 else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),'model','java_sparrows_animated.blend')
 D,ad,acts,lib,rest=build_birds(DENS); kit=Kit(D,ad,acts,lib); rng=np.random.default_rng(11); home=bpy.context.scene
@@ -12,9 +14,9 @@ S=home; tmp=new_scene('0 動作展示 Actions',100,(.62,.68,.74),.75); st=col_(t
 floor=simple('Studio floor',(.23,.28,.30),.75); xs=[(-30,-14,0),(30,-14,0)]; pr=[(-14,0),(5,0)]+[(5+4*math.sin(a),4-4*math.cos(a)) for a in np.linspace(.1,math.pi/2,12)]+[(9,22)]
 mesh('Studio sweep',[(x,y,z) for x in(-40,40) for y,z in pr],[(i,len(pr)+i,len(pr)+i+1,i+1) for i in range(len(pr)-1)],floor,st)
 area(st,'Key',(-4,-6,7),(0,0,1),3.5,650,(1,.96,.9)); area(st,'Fill',(6,-6,3),(0,0,1),4,160,(.9,.95,1)); area(st,'Rim',(3,5,6),(0,0,1.3),2.5,350,(1,.95,.88))
-for j,(k,x) in enumerate((('grey',-1.7),('white',1.7))):
+for j,(k,x) in enumerate((('grey',-2.75),('white',2.75))):
     ao,c=kit.bird(tmp,k,''); c.asset_mark(); c.asset_data.description='可直接重複使用的文鳥：骨架、羽毛、滑桿都包含在內'; A=Actor(ao,lib,(x,0,0),-22 if j==0 else 22)
-    for n in sorted(lib,key=lambda n:['01','02','03','04','05','06','07','08','09','10','11','18','19','23','22','21','20','29','16','12','15','13','14','17','27','24','25','26','28'].index(n.split()[0])):
+    for n in sorted((n for n in lib if n[:2] not in('31','32')),key=lambda n:['01','02','03','04','05','06','07','08','09','10','11','18','19','23','30','22','21','20','29','16','12','15','13','14','17','27','24','25','26','28','33','34','35','36','37','38','39'].index(n.split()[0])):
         kn=n.split()[0]
         if kn in('12','13','14'): A.play(kn,frames={'12':36,'13':36,'14':60}[kn])
         elif kn in('05','06'):      # root-motion clips: move the object by the same amount once the clip has ended
@@ -27,7 +29,7 @@ for j,(k,x) in enumerate((('grey',-1.7),('white',1.7))):
     if j==0:
         for f,n in A.marks: tmp.timeline_markers.new(n,frame=f)
         tmp.frame_end=A.t
-camera(tmp,st,[(0,(0,-10.5,2.4),(0,0,1.25))],50,None)
+camera(tmp,st,[(0,(0,-10.5,2.4),(0,0,1.25))],35,None)
 
 # ============================================================ 1  the ledge from the photo
 s=new_scene('1 照片平台 Ledge',330,(.55,.52,.48),.45,.25); st=col_(s,'場景 1')
@@ -38,10 +40,10 @@ mesh('Backdrop',[(-40,6,-12),(40,6,-12),(40,6,20),(-40,6,20)],[(0,1,2,3)],grain(
 scatter_dust('Seed dust',st,simple('Seed dust',(.75,.70,.60),.8),90,(-4,4),(-.30,.35),rng,(.004,.014),shape=V(1.5,.9,.4))
 area(st,'Key',(-.8,-4.0,6.9),(0,0,1),3,600,(1,.95,.87),1.2,-38); area(st,'Fill',(3.5,-6.5,2.2),(0,0,1),4,300,(.97,.97,1),glossy=False); area(st,'Window R',(3.3,-4.6,7),(0,0,1.6),2.3,110,(.95,.98,1),.8,38); area(st,'Window L',(-4.4,-4.8,6.6),(0,0,1.6),1.2,40,(.95,.98,1),.45,50); area(st,'Rim',(-3.5,3.5,4),(0,0,1.2),2,90,(1,.93,.85)); area(st,'Glow',(0,1.5,5.5),(0,6,2.2),8,48,(1,.9,.8),2)
 g,_=kit.bird(s,'grey','平台'); w,_=kit.bird(s,'white','平台')
-G=Actor(g,lib,(-1.95,.02,0),25); W=Actor(w,lib,(1.95,.02,0),-25)
-G.wait(20).play('CuriousTilt').hop((-1.50,.02,0),82).wait(14); W.wait(50).play('LookAround',frames=60).hop((1.50,.02,0),-82)
-t=max(G.t,W.t); G.until(t); W.until(t); G.play('BeakTouch'); W.wait(6).play('BeakTouch'); G.play('Dance'); G.play('Sing'); W.wait(20).play('CuriousTilt'); t=max(G.t,W.t)+10; G.done(t); W.done(t); s.frame_end=t
-camera(s,st,[(0,(0,-9.4,1.9),(0,0,1.15)),(120,(0,-9.4,1.9),(0,0,1.15)),(180,(.2,-7.7,1.9),(0,0,1.3)),(t,(-.3,-7.7,1.9),(-.1,0,1.25))],48,1.1)
+G=Actor(g,lib,(-1.98,.02,0),25); W=Actor(w,lib,(1.98,.02,0),-25)
+G.wait(20).play('CuriousTilt').hop((-1.58,.02,0),82); W.wait(50).play('LookAround',frames=60).hop((1.58,.02,0),-82)
+t=max(G.t,W.t)+8; G.until(t); W.until(t); G.play('Squabble').play('Recoil').hop(rot=18).play('Sing'); W.play('Recoil').play('Squabble').hop(rot=-14).play('LookAround',frames=60); t=max(G.t,W.t)+10; G.done(t); W.done(t); s.frame_end=t
+camera(s,st,[(0,(0,-9.6,1.9),(0,0,1.15)),(110,(0,-9.6,1.9),(0,0,1.15)),(160,(.15,-8.6,1.85),(0,0,1.25)),(t,(-.2,-8.9,1.9),(0,0,1.25))],48,1.1)
 
 # ============================================================ 2  blossom branch
 s=new_scene('2 花枝 Blossom',300,[(0,(.20,.26,.16)),(.48,(.45,.55,.42)),(.60,(.72,.82,.86)),(1,(.48,.66,.92))],.9,.05); st=col_(s,'場景 2')
@@ -65,8 +67,8 @@ for x in(-5.2,-3.5,3.0,4.9):
     for _ in range(3): d=nz(rng.normal(0,1,3)+V(0,-.8,.7)); flower(fl,V(x,by(x),bz(x))+d*.30+V(rng.normal(0,.1),0,0),d,.22,rng)
 fl.obj('Blossoms',attr_mat('Petals',.55,.45,Subsurface_Weight=.0),st); lv.obj('Young leaves',attr_mat('Leaf',.45,.35),st)
 sun(st,(48,-28,-20),4.2,(1,.93,.82),3); area(st,'Sky fill',(-5,-7,4),(0,0,1),5,260,(.82,.90,1)); area(st,'Catchlight',(2.5,-6,6),(0,0,1.5),2.,120,(1,1,1),.7,30)
-g,_=kit.bird(s,'grey','花枝'); w,_=kit.bird(s,'white','花枝'); W=Actor(w,lib,(1.15,0,0),8,1.); G=Actor(g,lib,(-13,-3.5,3.2),80,1.)
-W.play('Preen').play('LookAround').play('Shake').play('CuriousTilt'); G.fly([(-9,-2.6,2.7),(-5,-1.2,1.5),(-2.7,-.3,.75),(-1.75,0,0)],-8,8,1,takeoff=False); G.wait(26).side(2).play('Stretch').play('Sing'); t=max(G.t,W.t)+6; W.done(t); G.done(t); s.frame_end=t
+g,_=kit.bird(s,'grey','花枝'); w,_=kit.bird(s,'white','花枝'); W=Actor(w,lib,(1.5,0,0),8,1.); G=Actor(g,lib,(-13,-3.5,3.2),80,1.)
+W.play('Preen').play('LookAround').play('Shake').play('CuriousTilt'); G.fly([(-9,-2.6,2.7),(-5,-1.2,1.5),(-3.0,-.3,.75),(-2.15,0,0)],-8,8,1,takeoff=False); G.wait(26).side(1).play('Stretch').play('Sing'); t=max(G.t,W.t)+6; W.done(t); G.done(t); s.frame_end=t
 camera(s,st,[(0,(-.9,-10.5,1.9),(-.9,0,1.05)),(90,(-.9,-10.2,1.9),(-.5,0,1.05)),(170,(.1,-8.4,1.8),(.1,0,1.1)),(t,(.4,-8.2,1.8),(.1,0,1.1))],45,.7)
 
 # ============================================================ 3  desk by the window
@@ -93,7 +95,7 @@ for i in range(46): t_=rng.random()*6.28; e=rng.uniform(.35,1.5); d=V(math.cos(t
 a.obj('House plant',attr_mat('House leaf',.35,.25),st)
 sun(st,(56,0,158),5.0,(1,.86,.66),2.); area(st,'Window light',(0,8.3,7),(0,0,1),13,900,(.92,.96,1),12); area(st,'Room fill',(-4,-9,6),(0,0,1),6,620,(1,.93,.84)); area(st,'Catchlight',(3.5,-6,6.5),(0,0,1.5),2.2,160,(1,1,1),.8,35)
 g,_=kit.bird(s,'grey','書桌'); w,_=kit.bird(s,'white','書桌'); G=Actor(g,lib,(-4.6,-.6,0),55); W=Actor(w,lib,(3.3,.45,BOOK),-20)
-G.wait(12).hop((-3.12,-1.15,0)).hop(rot=90); G.play('Peck',repeat=2).play('CuriousTilt'); W.play('Stretch').play('LookAround'); W.fly([(2.2,-.9,BOOK+.9),(1.1,-1.3,.55),(.08,-1.12,0)],-88,1); W.play('Peck').play('Sing'); G.play('Dance'); t=max(G.t,W.t)+6; G.done(t); W.done(t); s.frame_end=t
+G.wait(12).hop((-3.12,-1.15,0)).hop(rot=90); G.play('Peck',repeat=2).play('CuriousTilt'); W.play('Stretch').play('LookAround'); W.fly([(2.2,-.9,BOOK+.9),(1.1,-1.3,.55),(.08,-1.12,0)],-88,1); W.play('Peck').play('Sing'); G.play('Shake'); t=max(G.t,W.t)+6; G.done(t); W.done(t); s.frame_end=t
 camera(s,st,[(0,(-.9,-11.5,3.4),(-.6,0,1.2)),(100,(-1.0,-11,3.2),(-.4,0,1.2)),(200,(-.6,-8.4,2.4),(-.7,-.6,.95)),(t,(-1.0,-8.2,2.3),(-.9,-.6,.95))],40,1.2)
 
 # ============================================================ 4  courtyard
@@ -208,6 +210,73 @@ for _ in range(260):
 a.obj('Puddle drops',clear_mat('Puddle water',(1,1,1),.0,shadow=.92),st)
 area(st,'Ceiling light',(-1,1.5,13),(0,1,0),5,1500,(1,.96,.90)); area(st,'Window',(9,9,7),(0,1,.5),5,520,(.92,.96,1),glossy=False); area(st,'Fill',(-7,-9,7),(0,0,.5),5,420,(1,.97,.93))
 camera(s,st,[(0,(-.6,-14.2,9.4),(.1,1.0,.75)),(t*.45,(.2,-12.8,8.2),(.1,.9,.8)),(t,(.9,-12.4,7.6),(.15,1.3,.95))],46,3.)
+
+# ============================================================ 7  the white one preens the grey one on a chair arm
+s=new_scene('7 椅臂互相理毛 Preening',300,(.66,.62,.56),.75,.1); st=col_(s,'場景 7')
+blur_wall('Blurred living room',st,14,[(.28,(.10,.055,.030)),(.44,(.34,.20,.10)),(.56,(.52,.45,.36)),(.70,(.66,.62,.55)),(.86,(.30,.24,.20))],.13,(64,36),2,.95)
+rp=grain('Rattan cord',[(.3,(.42,.29,.16)),(.7,(.66,.51,.32))],(6,30,30),.7,.35,1.,4); co=Acc(); tu=np.linspace(-9.5*2*math.pi/.092,9.5*2*math.pi/.092,206*18)
+hx=np.c_[tu*.092/(2*math.pi),.185*np.sin(tu),-.232+.185*np.cos(tu)]; tube(co,hx,np.full(len(hx),.047),[V(1,1,1)]*len(hx),7); co.obj('Wrapped chair arm',rp,st)
+g,_=kit.bird(s,'grey','椅臂'); w,_=kit.bird(s,'white','椅臂'); W=Actor(w,lib,(-GAP/2-.8,0,0),0,1.); G=Actor(g,lib,(GAP/2,0,0),0,1.)
+W.play('LookAround',frames=54).side(2).wait(10); G.play('CuriousTilt').until(W.t); W.play('GroomOther'); G.play('BeGroomed'); f7=W.t
+G.side(2).play('Shake').play('Preen').play('LookAround',frames=60); W.wait(14).play('CuriousTilt').play('PreenBreast',repeat=2); t=max(G.t,W.t); G.done(t); W.done(t); s.frame_end=t
+area(st,'Window',(-6,-5,6.5),(0,0,1),4,620,(1,.97,.92)); area(st,'Fill',(6,-7,3),(0,0,1),5,210,(1,.95,.88),glossy=False); area(st,'Rim',(3,5,5),(0,0,1.3),3,230,(1,.93,.82))
+camera(s,st,[(0,(-2.6,-9.8,2.7),(-.2,0,1.05)),(70,(-1.6,-9.0,2.6),(0,0,1.10)),(f7,(1.7,-8.6,2.7),(.05,0,1.10)),(t,(1.2,-10.2,2.6),(.35,0,1.10))],50,1.3)
+
+# ============================================================ 8  tissue thief
+s=new_scene('8 抽衛生紙 Tissue',300,(.70,.66,.60),.75,.05); st=col_(s,'場景 8'); TZ=-1.7
+m,nt,b=mat('Blue print cloth'); tc=nt.nodes.new('ShaderNodeTexCoord'); vo=nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=.9; vo.feature='F1'; rr=ramp(nt,[(.0,(.72,.75,.78)),(.13,(.70,.74,.78)),(.155,(.11,.17,.29)),(.25,(.11,.17,.29)),(.28,(.55,.60,.67)),(.33,(.11,.17,.29))]); nt.links.new(tc.outputs['Object'],vo.inputs['Vector']); nt.links.new(vo.outputs['Distance'],rr.inputs[0]); nt.links.new(rr.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.85
+mesh('Table cloth',[(-30,-20,TZ),(30,-20,TZ),(30,24,TZ),(-30,24,TZ)],[(0,1,2,3)],m,st); blur_wall('Blurred curtain',st,20,[(.3,(.38,.26,.17)),(.5,(.58,.43,.30)),(.7,(.70,.56,.42))],.12,(80,40),6,.8)
+wd_=grain('Tissue box wood',[(.25,(.15,.065,.022)),(.55,(.30,.145,.052)),(.8,(.42,.22,.09))],(.35,2.6,2.6),.32,.12,1.4,7); HO=(-.35,0.,.52); FX,FY=2.5,1.45; N_=64; an=np.arange(N_)*2*math.pi/N_
+def rect_at(a,hx_,hy_): c_,s_=math.cos(a),math.sin(a); k_=min(hx_/max(abs(c_),1e-6),hy_/max(abs(s_),1e-6)); return c_*k_,s_*k_
+rg=[[(HO[0]+(HO[2]+e)*math.cos(a),HO[1]+(HO[2]+e)*math.sin(a),z) for a in an] for e,z in((0,-.12),(0,-.03),(.03,0))]+[[(*rect_at(a,FX-e,FY-e),z) for a in an] for e,z in((.05,0),(0,-.05),(0,TZ+.02))]
+cr_=[3+int(np.argmin([math.hypot(rect_at(a,FX,FY)[0]-x,rect_at(a,FX,FY)[1]-y) for a in an])) for x in(FX,-FX) for y in(FY,-FY)]
+for q in cr_:
+    q-=3; sx,sy=np.sign(rect_at(an[q],FX,FY)); 
+    for r_ in(3,4,5): e=.05 if r_==3 else 0; rg[r_][q]=(sx*(FX-e),sy*(FY-e),rg[r_][q][2])
+o=mesh('Tissue box',[p for r_ in rg for p in r_],[f_[::-1] for f_ in grid_faces(6,N_)],wd_,st); o.modifiers.new('Edges','EDGE_SPLIT').split_angle=math.radians(35); mesh('Box inside',[(-1.6,-1.2,-.80),(1.6,-1.2,-.80),(1.6,1.2,-.80),(-1.6,1.2,-.80)],[(0,1,2,3)],simple('Box inside',(.05,.03,.02),.9),st)
+g,_=kit.bird(s,'grey','衛生紙'); w,_=kit.bird(s,'white','衛生紙'); BX=HO[0]-GRAB[1]; W=Actor(w,lib,(5.6,-1.6,TZ),-120); G=Actor(g,lib,(-4.8,-.95,TZ),78)
+W.wait(6).fly([(3.6,-1.0,.75),(BX,0,0)],-90,1).play('CuriousTilt'); fg=W.t+13; W.play('PullTissue').hop(rot=-28,n=1).play('HoldItem'); f8=W.t; W.fly([(.1,-.6,1.9),(-2.6,.8,4.2),(-7.5,4.0,7.5)],None,5,0,land=False); W.done()
+G.play('LookAround',frames=60).hop((-3.95,-.80,TZ),82).play('CuriousTilt').until(fg+30); G.play('Recoil').play('LookAround',frames=60).play('CuriousTilt').done(W.t); t=W.t; G.done(t); s.frame_end=t
+tm_,nt,b=mat('Tissue paper'); sset(b,Base_Color=(.93,.93,.92,1),Roughness=.95); o=next(n for n in nt.nodes if n.type=='OUTPUT_MATERIAL'); tl=nt.nodes.new('ShaderNodeBsdfTranslucent'); tl.inputs[0].default_value=(.93,.93,.91,1); mx=nt.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value=.42; nt.links.new(b.outputs[0],mx.inputs[1]); nt.links.new(tl.outputs[0],mx.inputs[2]); nt.links.new(mx.outputs[0],o.inputs[0])
+tr_=bird_track(s,w,t); print('grab error',np.linalg.norm(tr_[fg,0]-np.array([HO[0],0,GRAB[2]]))); tissue('Tissue',st,tm_,tr_,fg,tr_[fg,0],hole=HO,foot=(FX,FY),table=TZ)
+area(st,'Room light',(-3.5,-5.5,8),(0,0,0),4,900,(1,.95,.88)); area(st,'Fill',(7,-7,4),(0,0,0),5,300,(.95,.97,1),glossy=False); area(st,'Rim',(3,6,6),(0,0,.8),3,420,(1,.92,.80))
+camera(s,st,[(0,(-1.0,-15.2,5.0),(-.2,-.3,.0)),(fg,(-1.6,-13.2,4.6),(-.85,-.2,.35)),(f8,(-1.8,-13.0,4.2),(-.85,-.2,.55)),(t,(-2.4,-15.2,3.8),(-1.4,0,1.2))],44,1.5)
+
+# ============================================================ 9  bath in a mug
+s=new_scene('9 馬克杯洗澡 Mug bath',300,(.72,.70,.66),.7,.05); st=col_(s,'場景 9'); MR,MH,MW=1.40,1.62,.62; FW=lambda q,d:(d*math.sin(math.radians(q)),-d*math.cos(math.radians(q)),.10)
+mesh('Counter',[(-30,-20,0),(30,-20,0),(30,30,0),(-30,30,0)],[(0,1,2,3)],grain('Pale counter',[(.3,(.66,.60,.47)),(.7,(.74,.68,.56))],(.4,.4,.4),.25,0,1.,3),st); blur_wall('Blurred kitchen',st,30,[(.3,(.05,.045,.045)),(.5,(.22,.17,.14)),(.62,(.55,.47,.38)),(.8,(.75,.70,.62))],.10,(64,36),4,.8)
+m,nt,b=mat('Pink dot glaze'); tc=nt.nodes.new('ShaderNodeTexCoord'); sx=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Object'],sx.inputs[0]); L=nt.links.new
+def mth(op,a,b_=None):
+    q=nt.nodes.new('ShaderNodeMath'); q.operation=op
+    for i_,x_ in enumerate((a,b_)): (L(x_,q.inputs[i_]) if hasattr(x_,'links') else setattr(q.inputs[i_],'default_value',x_)) if x_ is not None else None
+    return q.outputs[0]
+dt_=mth('MULTIPLY',mth('SINE',mth('MULTIPLY',mth('ARCTAN2',sx.outputs[1],sx.outputs[0]),46.)),mth('SINE',mth('MULTIPLY',sx.outputs[2],36.))); rr=ramp(nt,[(.52,(.40,.075,.135)),(.62,(.62,.24,.30))]); L(mth('ADD',mth('MULTIPLY',dt_,.5),.5),rr.inputs[0]); L(rr.outputs[0],b.inputs['Base Color']); sset(b,Roughness=.16,Coat_Weight=.4)
+ce=simple('White glaze',(.86,.85,.82),.10,Coat_Weight=.5); lathe('Mug outside',[(MR-.22,.02),(MR-.12,.03),(MR+.02,.14),(MR+.075,.32),(MR+.085,MH-.12)],m,st,96); lathe('Mug inside',[(MR+.085,MH-.12),(MR+.08,MH-.03),(MR+.05,MH),(MR+.01,MH-.02),(MR,MH-.10),(MR,.34),(MR-.10,.16),(MR-.35,.10),(0.001,.10)],ce,st,96)
+hd_=Acc(); pth=cr([V(MR+.02,0,MH-.30),V(MR+.42,0,MH-.24),V(MR+.68,0,MH-.62),V(MR+.55,0,MH-1.02),V(MR+.03,0,MH-1.22)],48); tube(hd_,pth,np.full(48,.115),[V(1,1,1)]*48,18,up=V(0,1,0)); o=hd_.obj('Mug handle',ce,st); o.rotation_euler=(0,0,math.radians(-52))
+g,_=kit.bird(s,'grey','馬克杯'); w,_=kit.bird(s,'white','馬克杯'); G=Actor(g,lib,FW(-28,.20),-28); W=Actor(w,lib,(-3.35,-.35,0),72)
+G.play('MugSoak'); a0=-28
+for k_,(da) in enumerate((58,-95)):
+    G.key(G.t+4); r0=G.rot; f0=G.t; G.play('MugSplash',repeat=2)
+    for u_ in(.33,.66,1.): q_=r0+da*float(ss(0,1,u_)); G.key(f0+4+90*u_,FW(q_,.20),q_)
+    G.play('MugSoak')
+G.play('MugStandUp'); f0=G.t; r0=G.rot; RIM=(.68,-(MR+.045)*math.sqrt(1-(.68/(MR+.045))**2),MH); P9=G.loc; G.play('Hop',scale=1.25); 
+for f_,p_,q_ in((5,tuple(P9),0),(8,(P9[0]*.6+.04,P9[1]*.6-.05,1.05),.25),(11,(.22,-.42,1.88),.6),(13.5,(.50,-.92,1.94),.85),(16,RIM,1.)): G.key(f0+f_,p_,r0+(28-r0)*q_)
+G.g+=[(f0,0.),(f0+8,0.),(f0+15,.9)]; G.play('Shake').play('LookAround',frames=70)
+W.play('LookAround',frames=60).play('CuriousTilt').until(92); W.play('Recoil').play('Shake').hop((-3.9,-.75,0),85,1).play('PreenBreast',repeat=1).play('CuriousTilt').play('LookAround',frames=60); t=max(G.t,W.t); G.done(t); W.done(t); s.frame_end=t
+box9=(0,0,MR*.86,MR*.86,MH,MW); dr=[]; ch=[(0,.10)]
+for f,n in G.marks:
+    k=n.split()[0]; win={'37':(29,41,2,.5),'38':(5,36,20,1.),'39':(8,16,8,.6),'11':(6,24,9,.6)}.get(k)
+    if not win: continue
+    L_=int(lib[n].frame_end); rep=[st_.repeat for st_ in G.tr.strips if int(st_.frame_start)==f][0]
+    for r_ in range(int(rep)):
+        q0=f+r_*L_; ch+=[(q0+win[0]-2,.10),(q0+win[0]+4,.75*win[3]),(q0+win[1]-2,.75*win[3]),(q0+min(L_,win[1]+10),.12)] if k!='11' else []
+        for i in range(win[0],win[1]):
+            for _ in range(rng.poisson(win[2])):
+                ph=rng.random()*2*math.pi; R_=rng.uniform(.55,1.0); u=V(math.cos(ph),math.sin(ph),0); base=V(0,0,MW+.05) if k!='11' else V(*RIM)+V(0,0,rng.uniform(.6,1.6)); sp_=rng.uniform(1.5,8.5)*win[3]; up=(rng.uniform(17,31) if k!='11' else rng.gamma(4,2))*win[3]+3
+                dr.append((q0+i+rng.random(),base+u*R_*(.9 if k!='11' else .7),V(u[0]*sp_,u[1]*sp_,min(up,34)),float(np.clip(rng.lognormal(-3.4,.40),.016,.08)),box9))
+wd2={f:v for f,v in ch if f>=0}; water_surface('Mug water',st,MR-.01,MR-.01,MR-.011,wat,(0,0,MW),sorted(wd2.items())); splash('Mug splash',st,drop,dr,.012)
+area(st,'Kitchen light',(-3,-3,9),(0,0,.8),3.5,1000,(1,.96,.90)); area(st,'Fill',(6,-8,4),(0,0,1),5,330,(.96,.98,1),glossy=False); area(st,'Rim',(4,5,6),(0,0,1.4),3,360,(1,.95,.88))
+camera(s,st,[(0,(-1.4,-12.2,6.2),(-1.45,0,1.05)),(110,(-.6,-11.4,6.2),(-1.35,0,1.10)),(f0,(-.4,-11.8,5.4),(-1.45,0,1.45)),(t,(-.9,-13.0,4.6),(-1.5,-.2,1.75))],46,1.6)
 
 # ============================================================ finish
 for sc in list(bpy.data.scenes):

@@ -1,7 +1,7 @@
 """Turn the geometry arrays into a reusable rigged bird: shared mesh data + one armature that both birds use."""
 from common import *
 from mathutils import Quaternion
-PROPS=dict(spread_L='左翼展開',spread_R='右翼展開',tail_fan='尾羽張開',blink='閉眼',fluff='蓬毛',toe_curl='腳趾蜷起（動作用）',grip='抓握樹枝（手動，動作不會改）',feather_density='視窗羽毛密度（算圖永遠 100%）')
+PROPS=dict(spread_L='左翼展開',spread_R='右翼展開',tail_fan='尾羽張開',blink='閉眼',fluff='蓬毛',crest='豎起頭羽',toe_curl='腳趾蜷起（動作用）',grip='抓握樹枝（手動，動作不會改）',feather_density='視窗羽毛密度（算圖永遠 100%）')
 M4=lambda a:Matrix([list(map(float,r)) for r in a])
 def np4(m): return np.array(m)
 def channelbag(act,kind='OBJECT',slot='Bird'):
@@ -69,7 +69,7 @@ def bird_data(o,rest,mats):
     """Create the shared mesh/curve datablocks for one bird."""
     nm=o['name']; D={}; r=o['ref']; C,H,tb=r['C'],r['H'],r['tailbase']
     # skin (+ feathered shins)
-    v,f,c=o['skin']['v'],o['skin']['f'],o['skin']['c']; n=len(v); dh=np.linalg.norm(v-H,axis=1); hw=np.maximum(1-ss(.40,.66,dh),1-ss(.24,.44,np.linalg.norm(v-H-np.array([0,-.27,-.25]),axis=1))); nk=(1-hw)*(1-ss(.60,1.02,dh)); tw=(1-ss(.10,.46,np.linalg.norm(v-tb,axis=1)))*(1-nk-hw); bw=1-hw-nk-tw
+    v,f,c=o['skin']['v'],o['skin']['f'],o['skin']['c']; n=len(v); dh=np.linalg.norm(v-H,axis=1); hw=np.maximum(1-ss(.40,.66,dh),np.maximum(1-ss(.24,.44,np.linalg.norm(v-H-np.array([0,-.27,-.25]),axis=1)),ss(-.20,-.34,v[:,1]-H[1])*ss(-.62,-.40,v[:,2]-H[2]))); DBGW=(v-H,hw); nk=(1-hw)*(1-ss(.60,1.02,dh)); tw=(1-ss(.10,.46,np.linalg.norm(v-tb,axis=1)))*(1-nk-hw); bw=1-hw-nk-tw
     W=[(np.arange(n),'head',hw),(np.arange(n),'neck',nk),(np.arange(n),'tail',tw),(np.arange(n),'body',bw)]
     fl=np.ones(n)
     for sd,sh,tp,ax,oo,u2 in r['wings']: q=v-sh; fl*=1-ss(.50,.30,np.abs(q@u2))*ss(-.05,.15,q@ax)*ss(-.30,-.05,q@oo)
@@ -78,7 +78,7 @@ def bird_data(o,rest,mats):
     for S,q in o['shin'].items():
         fs+=[tuple(i+N for i in x) for x in q['f']]; vs.append(q['v']); cs.append(q['c']); W.append((np.arange(N,N+len(q['v'])),f'shin.{S}',1.)); P_.append(q['pts']);sn.append(q['snrm']);cl.append(q['col']);v0.append(q['v0']+N);v1.append(q['v1']+N); N+=len(q['v'])
     v=np.vstack(vs); me=mesh_data(nm+' skin',v,fs,np.vstack(cs),mats['skin']); rn=np.zeros(N*3,np.float32); me.vertex_normals.foreach_get('vector',rn)
-    vattr(me,'rest',v); vattr(me,'rest_n',rn); vattr(me,'fluff_dir',np.vstack([o['skin']['n'],np.zeros((N-n,3))])); vattr(me,'fluff_w',np.concatenate([fl,np.zeros(N-n)]),'FLOAT'); weights(me,W); D['skin']=me
+    vattr(me,'rest',v); vattr(me,'rest_n',rn); vattr(me,'fluff_dir',np.vstack([o['skin']['n'],np.zeros((N-n,3))])); vattr(me,'fluff_w',np.concatenate([fl,np.zeros(N-n)]),'FLOAT'); vattr(me,'head_w',np.concatenate([(1-ss(.36,.72,dh))*ss(-.42,-.10,v[:n,2]-H[2]-.5*np.minimum(0,v[:n,1]-H[1])),np.zeros(N-n)]),'FLOAT'); weights(me,W); D['skin']=me
     # plumage
     P_=np.vstack(P_); M=len(P_); Q=P_.shape[1]; hc=bpy.data.hair_curves.new(nm+' plumage'); hc.add_curves([Q]*M); hc.materials.append(mats['barb']); hc.attributes['position'].data.foreach_set('vector',P_.astype(np.float32).ravel())
     rad=np.tile(np.array([.0012,.0013,.0011,.0004],np.float32)/math.sqrt(o['dens'])*1.05,M).astype(np.float32); at=hc.attributes.get('radius') or hc.attributes.new('radius','FLOAT','POINT'); at.data.foreach_set('value',rad)
@@ -143,7 +143,12 @@ def plumage_group(name,arm,skin):
     fd=node(g,'GeometryNodeFieldOnDomain',domain='CURVE',data_type='QUATERNION'); L(rr.outputs[0],fd.inputs[0]); Ro=fd.outputs[0]
     def rot(v): x=node(g,'FunctionNodeRotateVector'); L(v,x.inputs[0]); L(Ro,x.inputs[1]); return x.outputs[0]
     st=node(g,'GeometryNodeStoreNamedAttribute',data_type='FLOAT_VECTOR',domain='CURVE'); st.inputs['Name'].default_value='snrm'; L(de.outputs[0],st.inputs[0]); L(rot(named(g,'snrm')),st.inputs['Value'])
-    sp=node(g,'GeometryNodeSetPosition'); L(st.outputs[0],sp.inputs[0]); L(vmath(g,'ADD',p0,rot(vmath(g,'SUBTRACT',pos,r0))),sp.inputs['Position']); L(sp.outputs[0],o.inputs[0]); return g
+    sp=node(g,'GeometryNodeSetPosition'); L(st.outputs[0],sp.inputs[0]); 
+    # lift whole feathers about their roots when ruffled
+    def sampf(name): s=node(g,'GeometryNodeSampleIndex',data_type='FLOAT',domain='POINT'); L(S,s.inputs[0]); L(named(g,name,'FLOAT'),s.inputs[1]); L(v0,s.inputs[2]); return s.outputs[0]
+    ax=node(g,'ShaderNodeVectorMath',operation='NORMALIZE'); L(vmath(g,'SUBTRACT',r1,r0),ax.inputs[0]); dt=node(g,'ShaderNodeVectorMath',operation='DOT_PRODUCT'); L(vmath(g,'SUBTRACT',pos,r0),dt.inputs[0]); L(ax.outputs[0],dt.inputs[1]); along=fmath(g,'MAXIMUM',fmath(g,'ADD',dt.outputs['Value'],.035),0.)
+    rv=node(g,'FunctionNodeRandomValue'); rv.inputs[0].default_value=.55; rv.inputs[1].default_value=1.35; L(v0,rv.inputs['ID']); lift=fmath(g,'MULTIPLY',rv.outputs[0],fmath(g,'ADD',fmath(g,'MULTIPLY',sampf('head_w'),value(g,arm,'a*1.15',a='crest')),fmath(g,'MULTIPLY',sampf('fluff_w'),value(g,arm,'a*.28',a='fluff'))))
+    L(vmath(g,'ADD',vmath(g,'ADD',p0,rot(vmath(g,'SUBTRACT',pos,r0))),vmath(g,'SCALE',n0,scale=fmath(g,'MULTIPLY',along,lift))),sp.inputs['Position']); L(sp.outputs[0],o.inputs[0]); return g
 
 POLE=[None]
 def instantiate(D,ad,acts,coll,name=None,density=.2):
