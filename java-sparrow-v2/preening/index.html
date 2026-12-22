@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#131c19">
+<title>羽間 · 灰文鳥理毛</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131c19;color:#f8f2e8;font:15px/1.5 system-ui,sans-serif}
+main{width:min(900px,100% - 32px,105svh);margin:clamp(20px,5vh,56px) auto}
+header,section,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:18px}small{letter-spacing:.19em;font-size:10px;color:#bbccb9}
+h1{margin:3px 0 0;font-size:clamp(22px,4vw,32px);font-weight:500;letter-spacing:.07em}
+a{color:#d4dfcf;text-underline-offset:5px}video{display:block;width:100%;aspect-ratio:3/2;background:#0b100e;border-radius:13px}
+section{margin:18px 0;flex-wrap:wrap}button{cursor:pointer;font:inherit;color:inherit;border:1px solid #53645c;background:transparent;border-radius:24px;padding:9px 16px;min-height:44px}
+button[aria-pressed=true]{background:#e7b6a4;border-color:#e7b6a4;color:#201e18}
+button:hover{border-color:#ffe5d8}nav{gap:6px}footer{border-top:1px solid #34433c;padding-top:18px;font-size:14px;color:#bdc9c1}
+@media(max-width:660px){nav{width:100%}button{padding:8px 10px;font-size:14px}nav button{flex:1}section>button{width:100%}header a{font-size:13px}}
+</style>
+<main>
+<header><div><small>JAVA SPARROW　/　PREENING</small><h1>羽間 · 灰文鳥理毛</h1></div><a href="../">雙鳥互動 ↗</a></header>
+<video aria-label="灰文鳥在花枝上梳理肩部與右翼" controls playsinline autoplay muted loop preload="auto" src="JavaSparrow_Preen.mp4"></video>
+<section>
+<nav aria-label="跳到動作"><button data-f="1">回頭</button><button data-f="17">短梳</button><button data-f="59">長梳</button><button data-f="93">補梳</button><button data-f="124">抖羽</button></nav>
+<button id="slow" aria-pressed="false">0.5× 慢放</button>
+</section>
+<footer><span>6 秒　·　24 fps　·　無聲</span><a href="JavaSparrow_Preen.mp4" download>下載 MP4 ↓</a></footer>
+</main>
+<script>
+const v=document.querySelector('video'), slow=document.querySelector('#slow'), cues=[...document.querySelectorAll('[data-f]')];
+function play(){v.play().catch(()=>{})}
+function mark(){
+ const f=Math.floor(v.currentTime*24+.001)+1;
+ const current=cues.filter(b=>Number(b.dataset.f)<=f).pop();
+ for(const b of cues)b.setAttribute('aria-pressed',String(b===current));
+}
+for(const b of cues)b.onclick=()=>{v.currentTime=(Number(b.dataset.f)-1)/24;mark();play()};
+slow.onclick=()=>{v.playbackRate=v.playbackRate===1 ? 0.5 : 1;play()};
+v.onratechange=()=>slow.setAttribute('aria-pressed',String(v.playbackRate===.5));
+v.ontimeupdate=mark;mark();
+</script>
+</html>
