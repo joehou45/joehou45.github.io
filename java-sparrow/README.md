@@ -4,6 +4,10 @@
 
 ![算圖](renders/render_front.png)
 
+## 動畫版
+
+可以跳、飛、啄食、洗澡的版本：`model/java_sparrows_animated.blend`（29 個動作、7 個場景，需 Blender 5.3）。說明見 [README_animated.md](README_animated.md)，預覽影片：[java_sparrows_preview.mp4](renders/java_sparrows_preview.mp4)。
+
 ## 檔案
 
 | 路徑 | 內容 |
