@@ -1,0 +1,10 @@
+taipei_cab_1920x1080.mp4 filter=lfs diff=lfs merge=lfs -text
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh text eol=lf
+*.bin binary
+*.dll binary
+*.exe binary
+*.wav binary
+*.jpg binary
+taipei_cab_web.mp4 binary

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台北小黃追緝</title>
+<meta name="description" content="37.5 秒的光線追蹤動畫短片：一台會飛的計程車，在夜雨的台北街頭被警車追。">
+<meta name="theme-color" content="#14101a">
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #14101a; color: #ece7f0; font: 17px/1.7 "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 48px; }
+h1 { margin: 0 0 4px; font-size: clamp(28px, 6vw, 44px); line-height: 1.25; color: #ffc52e; }
+p { margin: 0 0 20px; max-width: 42em; }
+video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; }
+nav { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 28px; }
+nav a { padding: 10px 18px; border: 1px solid #6d6178; border-radius: 6px; color: #ece7f0; text-decoration: none; }
+nav a:hover { border-color: #ffc52e; color: #ffc52e; }
+a:focus-visible, video:focus-visible { outline: 3px solid #ffc52e; outline-offset: 3px; }
+footer { color: #b3a9bd; font-size: 15px; }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+<h1>台北小黃追緝</h1>
+<p>一台會飛的計程車，在夜雨的台北街頭被警車追。全片 37.5 秒，用 CPU 光線追蹤逐格算出。</p>
+<video controls playsinline preload="metadata" poster="poster.jpg" width="1920" height="1080" aria-label="台北小黃追緝，完整影片">
+<source src="taipei_cab_web.mp4" type="video/mp4">
+這個瀏覽器無法播放影片，請改用下方的下載連結。
+</video>
+<nav aria-label="下載與原始碼">
+<a href="https://media.githubusercontent.com/media/joehou45/joehou45.github.io/master/taipei-cab-chase/taipei_cab_1920x1080.mp4">下載 1080p 原檔（341 MB）</a>
+<a href="https://github.com/joehou45/joehou45.github.io/tree/master/taipei-cab-chase">原始碼</a>
+</nav>
+<footer>改作自 <a href="https://github.com/ezjones/cab-9-chase">ezjones/cab-9-chase</a>（MIT 授權）。</footer>
+</main>
+</body>
+</html>

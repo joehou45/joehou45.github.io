@@ -1,0 +1,20 @@
+[Script Info]
+PlayResX: 1280
+PlayResY: 720
+[V4+ Styles]
+Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Spacing
+Style: C,Noto Sans CJK TC,34,&H00FFFFFF,&H70000000,&H00000000,1,1,1.6,0,1,56,40,44,3
+[Events]
+Format: Layer,Start,End,Style,Text
+Dialogue: 0,0:00:00.50,0:00:02.60,C,{\fad(180,220)}台北101
+Dialogue: 0,0:00:04.20,0:00:05.80,C,{\fad(180,220)}龍山寺
+Dialogue: 0,0:00:09.80,0:00:11.10,C,{\fad(180,220)}圓山大飯店
+Dialogue: 0,0:00:11.40,0:00:13.00,C,{\fad(180,220)}自由廣場・中正紀念堂
+Dialogue: 0,0:00:13.40,0:00:14.50,C,{\fad(180,220)}文湖線高架捷運
+Dialogue: 0,0:00:14.80,0:00:16.60,C,{\fad(180,220)}美麗華摩天輪
+Dialogue: 0,0:00:21.10,0:00:22.70,C,{\fad(180,220)}總統府
+Dialogue: 0,0:00:26.60,0:00:27.80,C,{\fad(180,220)}台北大巨蛋
+Dialogue: 0,0:00:29.00,0:00:31.10,C,{\fad(180,220)}台北車站
+Dialogue: 0,0:00:32.20,0:00:34.10,C,{\fad(180,220)}台北表演藝術中心
+Dialogue: 0,0:00:34.50,0:00:35.90,C,{\fad(180,220)}西門紅樓
+Dialogue: 0,0:00:36.10,0:00:37.30,C,{\fad(180,220)}北門　承恩門

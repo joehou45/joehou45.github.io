@@ -1,0 +1,10 @@
+film_*/
+bench*/
+test/
+*.log
+film_*_time.txt
+.deps/
+.obj/
+o/
+chase
+track.txt
